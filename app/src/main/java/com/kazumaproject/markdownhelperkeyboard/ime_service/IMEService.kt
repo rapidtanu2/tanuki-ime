@@ -1982,7 +1982,8 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         }
 
         val includeExisting = currentInputModeForSession == InputMode.ModeJapanese || key.isZeroQueryNumberKey()
-        val includeEnglish = currentInputModeForSession != InputMode.ModeNumber && predictionConfig.englishPredictionEnabled
+        val includeEnglish = currentInputModeForSession == InputMode.ModeEnglish && predictionConfig.englishPredictionEnabled
+        val allowJapaneseFallback = currentInputModeForSession == InputMode.ModeJapanese && !key.isZeroQueryNumberKey()
         val revision = editorMutationRevision.current()
         val connection = currentInputConnection ?: return
         val ngWords = if (isNgWordEnable == true) ngWordsList.value else emptyList()
@@ -1998,6 +1999,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
                         key = key,
                         allowLearnedBigram = allowLearnedBigram,
                         learningStrength = activeLearningStrength,
+                        allowJapaneseFallback = allowJapaneseFallback,
                     ).filterNot { candidate ->
                         NgWordMatcher.matchesAny(key, candidate.string, ngWords)
                     }

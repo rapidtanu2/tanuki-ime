@@ -18,6 +18,7 @@ class ZeroQueryLookupUseCase(
         allowLearnedBigram: Boolean = false,
         nowMs: Long = System.currentTimeMillis(),
         learningStrength: LearningStrength = LearningStrength.HIGH,
+        allowJapaneseFallback: Boolean = false,
     ): List<Candidate> {
         if (key.isBlank()) return emptyList()
 
@@ -47,7 +48,10 @@ class ZeroQueryLookupUseCase(
                 candidate
             }
         }
-        if (merged.isNotEmpty() || !isJapaneseZeroQueryFallbackEligible(key)) {
+        if (merged.isNotEmpty() || (!allowJapaneseFallback && !isJapaneseZeroQueryFallbackEligible(key))) {
+            return merged
+        }
+        if (key.all { Character.digit(it, 10) >= 0 }) {
             return merged
         }
         return DEFAULT_JAPANESE_ZERO_QUERY_FALLBACK.map { suffix ->
