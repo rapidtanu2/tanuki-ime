@@ -14143,8 +14143,6 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             Key.SideKeyCursorLeft -> {
                 if (!leftCursorKeyLongKeyPressed.get()) {
                     if (moveFocusedBunsetsuSegment(delta = -1)) {
-                    } else if (isHenkan.get()) {
-                        handleDeleteKeyInHenkan(suggestions, insertString)
                     } else {
                         handleLeftCursor(gestureType, insertString)
                     }
@@ -14155,10 +14153,6 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             Key.SideKeyCursorRight -> {
                 if (!rightCursorKeyLongKeyPressed.get()) {
                     if (moveFocusedBunsetsuSegment(delta = 1)) {
-                    } else if (isHenkan.get()) {
-                        handleJapaneseModeSpaceKey(
-                            mainView, suggestions, insertString
-                        )
                     } else {
                         actionInRightKeyPressed(gestureType, insertString)
                     }
@@ -14384,8 +14378,6 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             Key.SideKeyCursorLeft -> {
                 if (!leftCursorKeyLongKeyPressed.get()) {
                     if (moveFocusedBunsetsuSegment(delta = -1, floatingKeyboardLayoutBinding)) {
-                    } else if (isHenkan.get()) {
-                        handleDeleteKeyInHenkan(suggestions, insertString)
                     } else {
                         handleLeftCursor(gestureType, insertString)
                     }
@@ -14396,10 +14388,6 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             Key.SideKeyCursorRight -> {
                 if (!rightCursorKeyLongKeyPressed.get()) {
                     if (moveFocusedBunsetsuSegment(delta = 1, floatingKeyboardLayoutBinding)) {
-                    } else if (isHenkan.get()) {
-                        handleJapaneseModeSpaceKeyFloating(
-                            floatingKeyboardLayoutBinding, suggestions, insertString
-                        )
                     } else {
                         actionInRightKeyPressed(gestureType, insertString)
                     }
@@ -18886,11 +18874,8 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
 
                     KeyAction.MoveCursorLeft -> {
                         val insertString = inputString.value
-                        val suggestions = suggestionAdapter?.suggestions ?: emptyList()
                         if (!leftCursorKeyLongKeyPressed.get()) {
                             if (moveFocusedBunsetsuSegment(delta = -1)) {
-                            } else if (isHenkan.get()) {
-                                handleDeleteKeyInHenkan(suggestions, insertString)
                             } else {
                                 handleLeftCursor(GestureType.Tap, insertString)
                             }
@@ -18901,13 +18886,8 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
 
                     KeyAction.MoveCursorRight -> {
                         val insertString = inputString.value
-                        val suggestions = suggestionAdapter?.suggestions ?: emptyList()
                         if (!rightCursorKeyLongKeyPressed.get()) {
                             if (moveFocusedBunsetsuSegment(delta = 1)) {
-                            } else if (isHenkan.get()) {
-                                handleJapaneseModeSpaceKey(
-                                    mainView, suggestions, insertString
-                                )
                             } else {
                                 actionInRightKeyPressed(GestureType.Tap, insertString)
                             }
@@ -28999,9 +28979,6 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
                             if (!leftCursorKeyLongKeyPressed.get()) {
                                 if (moveFocusedBunsetsuSegment(delta = -1)) {
                                     // handled by bunsetsu cursor move session
-                                } else if (isHenkan.get()) {
-                                    val suggestions = suggestionAdapter?.suggestions ?: emptyList()
-                                    handleDeleteKeyInHenkan(suggestions, insertString)
                                 } else {
                                     handleLeftCursor(gestureType, insertString)
                                 }
@@ -29015,11 +28992,6 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
                             if (!rightCursorKeyLongKeyPressed.get()) {
                                 if (moveFocusedBunsetsuSegment(delta = 1)) {
                                     // handled by bunsetsu cursor move session
-                                } else if (isHenkan.get()) {
-                                    val suggestions = suggestionAdapter?.suggestions ?: emptyList()
-                                    handleJapaneseModeSpaceKey(
-                                        mainView, suggestions, insertString
-                                    )
                                 } else {
                                     actionInRightKeyPressed(gestureType, insertString)
                                 }
