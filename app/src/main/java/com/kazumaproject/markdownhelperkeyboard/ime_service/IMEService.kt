@@ -1516,6 +1516,19 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             candidatesShown = commitInitialCandidates || shortcutToolbarHiddenForCandidates,
             commitInitialCandidates = commitInitialCandidates,
         )
+        if (pendingHenkanResizeSelection && isHenkan.get() && candidates.isNotEmpty() && input == inputString.value) {
+            pendingHenkanResizeSelection = false
+            suggestionClickNum = 1
+            if (isKeyboardFloatingMode == true) {
+                floatingKeyboardBinding?.let { binding ->
+                    setConvertLetterInJapaneseFromButtonFloating(candidates, true, binding, input)
+                }
+            } else {
+                mainLayoutBinding?.let { binding ->
+                    setConvertLetterInJapaneseFromButton(candidates, true, binding, input)
+                }
+            }
+        }
         customScreenCandidateResult.value = input to candidates
     }
 
@@ -2436,6 +2449,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             field = value
             if (previous > 0 && value > 0 && value != previous) fever.noteCue(FeverCue.CANDIDATE)
         }
+    private var pendingHenkanResizeSelection = false
     private val isHenkan = AtomicBoolean(false)
     private val onLeftKeyLongPressUp = AtomicBoolean(false)
     private val onRightKeyLongPressUp = AtomicBoolean(false)
@@ -31288,6 +31302,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
 
     private fun resetFlagsSuggestionClick() {
         clearPhysicalCandidateCompositionSession("suggestion clicked")
+        pendingHenkanResizeSelection = false
         isHenkan.set(false)
         henkanPressedWithBunsetsuDetect = false
         suggestionClickNum = 0
@@ -31319,6 +31334,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
 
     private fun resetFlagsEnterKey() {
         clearPhysicalCandidateCompositionSession("enter key")
+        pendingHenkanResizeSelection = false
         isHenkan.set(false)
         henkanPressedWithBunsetsuDetect = false
         suggestionClickNum = 0
@@ -34933,7 +34949,41 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
                     _inputString.update { it.dropLast(1) }
                 }
             }
+        } else {
+            handleHenkanLeftResize(insertString)
         }
+    }
+
+    private fun handleHenkanLeftResize(insertString: String) {
+        if (isBunsetsuCursorMoveSessionActive()) {
+            switchBunsetsuSplitPattern(delta = -1)
+            return
+        }
+        if (insertString.length <= 1) return
+        lastFlickConvertedNextHiragana.set(true)
+        isContinuousTapInputEnabled.set(true)
+        englishSpaceKeyPressed.set(false)
+        pendingHenkanResizeSelection = true
+        suggestionClickNum = 1
+        stringInTail.set(insertString.last() + stringInTail.get())
+        _inputString.update { it.dropLast(1) }
+    }
+
+    private fun handleHenkanRightResize(insertString: String) {
+        if (isBunsetsuCursorMoveSessionActive()) {
+            switchBunsetsuSplitPattern(delta = 1)
+            return
+        }
+        val tail = stringInTail.get()
+        if (tail.isEmpty()) return
+        lastFlickConvertedNextHiragana.set(true)
+        isContinuousTapInputEnabled.set(true)
+        englishSpaceKeyPressed.set(false)
+        pendingHenkanResizeSelection = true
+        suggestionClickNum = 1
+        val nextChar = tail.first()
+        stringInTail.set(tail.drop(1))
+        _inputString.update { insertString + nextChar }
     }
 
     private fun handleLeftLongPress() {
@@ -35054,6 +35104,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             }
 
             !isHenkan.get() -> handleNonHenkanTap(insertString)
+            else -> handleHenkanRightResize(insertString)
         }
     }
 
@@ -35063,6 +35114,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         when {
             insertString.isEmpty() -> handleEmptyInputString()
             !isHenkan.get() -> handleNonHenkan(insertString)
+            else -> handleHenkanRightResize(insertString)
         }
     }
 
