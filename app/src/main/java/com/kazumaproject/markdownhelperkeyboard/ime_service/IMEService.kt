@@ -34936,7 +34936,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         isContinuousTapInputEnabled.set(true)
         englishSpaceKeyPressed.set(false)
         pendingHenkanResizeSelection = true
-        suggestionClickNum = 1
+        suggestionClickNum = 0
         stringInTail.set(insertString.last() + stringInTail.get())
         _inputString.update { it.dropLast(1) }
     }
@@ -34952,7 +34952,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         isContinuousTapInputEnabled.set(true)
         englishSpaceKeyPressed.set(false)
         pendingHenkanResizeSelection = true
-        suggestionClickNum = 1
+        suggestionClickNum = 0
         val nextChar = tail.first()
         stringInTail.set(tail.drop(1))
         _inputString.update { insertString + nextChar }
