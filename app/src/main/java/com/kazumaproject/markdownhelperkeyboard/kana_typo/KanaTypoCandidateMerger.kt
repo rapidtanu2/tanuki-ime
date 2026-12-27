@@ -73,10 +73,8 @@ object KanaTypoCandidateMerger {
     }
 
     /**
-     * Prepends [correctionCandidates] to the head of [originalCandidates] while preserving
-     * EVERY original candidate (never deleting normal candidates so the user can always pick them).
-     *
-     * Skips prepending a correction candidate if it is already identical to the #1 original candidate.
+     * Inserts [correctionCandidates] after the top original candidates (up to 2) while preserving
+     * EVERY original candidate so normal exact-reading conversions stay at Rank #1/#2.
      */
     fun mergeWithOriginal(
         originalCandidates: List<Candidate>,
@@ -86,53 +84,18 @@ object KanaTypoCandidateMerger {
         val withoutExistingCorrection = originalCandidates.filterNot {
             it.type == CANDIDATE_TYPE_KANA_TYPO_CORRECTION
         }
-        val firstCandidate = withoutExistingCorrection.firstOrNull()
-        val firstOriginal = firstCandidate?.string
-        // If the #1 original candidate (e.g. from LOUDS omission/flick search) ALREADY matches
-        // the top neural correction, keep it at #1 instead of prepending runner-up surfaces ahead of it.
-        if (firstOriginal != null && correctionCandidates.first().string == firstOriginal) {
-            return withoutExistingCorrection
-        }
-        // Defense-in-depth: never let a `[校正]` candidate hijack Rank #1 ahead of an exact
-        // user-dictionary, learned-dictionary, user-template, text-macro candidate, OR an
-        // ADR-2-promoted Layer A tail prediction (which already extends beyond the literal prefix).
-        val firstIsProtected = firstCandidate != null && (
-            KanaTypoUserProtection.isProtectedCandidate(firstCandidate) ||
-                (firstCandidate.correctionMask and ConversionCorrection.TAIL_PREDICTION) != 0
-            )
-        val effectiveCorrections = correctionCandidates.filterNot { it.string == firstOriginal }
+        val existingStrings = withoutExistingCorrection.mapTo(HashSet(withoutExistingCorrection.size)) { it.string }
+        val effectiveCorrections = correctionCandidates.filterNot { it.string in existingStrings }
         if (effectiveCorrections.isEmpty()) return withoutExistingCorrection
 
-        val primaryCorrections = if (firstIsProtected) {
-            emptyList()
-        } else {
-            effectiveCorrections.filter { it.score < SCORE_SECONDARY_CORRECTION_BASE }
-        }
-        val secondaryCorrections = if (firstIsProtected) {
-            effectiveCorrections
-        } else {
-            effectiveCorrections.filter { it.score >= SCORE_SECONDARY_CORRECTION_BASE }
-        }
-
-        if (secondaryCorrections.isEmpty()) {
-            return buildList(effectiveCorrections.size + withoutExistingCorrection.size) {
-                addAll(effectiveCorrections)
-                addAll(withoutExistingCorrection)
-            }
-        }
-
-        // Place primary (interior) corrections at Rank #1, keep the #1 original candidate above
-        // trailing-edge secondary corrections, then insert secondary corrections right at Rank #2.
+        val headCount = minOf(2, withoutExistingCorrection.size)
         return buildList(effectiveCorrections.size + withoutExistingCorrection.size) {
-            addAll(primaryCorrections)
-            if (withoutExistingCorrection.isNotEmpty()) {
-                add(withoutExistingCorrection.first())
-                addAll(secondaryCorrections)
-                for (i in 1 until withoutExistingCorrection.size) {
-                    add(withoutExistingCorrection[i])
-                }
-            } else {
-                addAll(secondaryCorrections)
+            for (i in 0 until headCount) {
+                add(withoutExistingCorrection[i])
+            }
+            addAll(effectiveCorrections)
+            for (i in headCount until withoutExistingCorrection.size) {
+                add(withoutExistingCorrection[i])
             }
         }
     }

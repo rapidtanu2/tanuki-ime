@@ -200,7 +200,7 @@ class KanaTypoCorrectorTest {
     }
 
     @Test
-    fun candidateMergerPrependsCorrectionsWhileKeepingAllOriginals() {
+    fun candidateMergerPlacesCorrectionsAfterTopOriginalsWhileKeepingAll() {
         val original = listOf(
             Candidate("彼か車て待つ", CANDIDATE_TYPE_CONVERSION, 9u, 100),
             Candidate("かれかくるまてまつ", CANDIDATE_TYPE_KANA_LITERAL, 9u, 200),
@@ -218,7 +218,7 @@ class KanaTypoCorrectorTest {
         assertEquals(2, corrections.size)
         val merged = KanaTypoCandidateMerger.mergeWithOriginal(original, corrections)
         assertEquals(
-            listOf("彼が車で待つ", "かれが車で待つ", "彼か車て待つ", "かれかくるまてまつ"),
+            listOf("彼か車て待つ", "かれかくるまてまつ", "彼が車で待つ", "かれが車で待つ"),
             merged.map { it.string },
         )
     }
