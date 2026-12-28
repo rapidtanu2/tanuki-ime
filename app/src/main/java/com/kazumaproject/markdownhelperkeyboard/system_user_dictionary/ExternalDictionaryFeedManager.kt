@@ -201,6 +201,12 @@ class ExternalDictionaryFeedManager @Inject constructor(
                 enabled = true,
             ),
             ExternalDictionaryFeed(
+                id = "brands_companies",
+                name = "企業・ブランド・サービス名辞書",
+                url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/brands_companies.tsv.gz",
+                enabled = true,
+            ),
+            ExternalDictionaryFeed(
                 id = "kaomoji_emoji",
                 name = "拡張顔文字・絵文字辞書 (CLDR)",
                 url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/kaomoji_emoji.tsv.gz",
