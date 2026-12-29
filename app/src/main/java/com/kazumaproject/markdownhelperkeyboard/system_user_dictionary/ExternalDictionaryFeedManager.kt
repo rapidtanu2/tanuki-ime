@@ -207,9 +207,39 @@ class ExternalDictionaryFeedManager @Inject constructor(
                 enabled = true,
             ),
             ExternalDictionaryFeed(
+                id = "stations_landmarks",
+                name = "鉄道駅・路線・ランドマーク辞書",
+                url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/stations_landmarks.tsv.gz",
+                enabled = true,
+            ),
+            ExternalDictionaryFeed(
+                id = "daily_abbreviations",
+                name = "日常英字略語・カタカナ語辞書",
+                url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/daily_abbreviations.tsv.gz",
+                enabled = true,
+            ),
+            ExternalDictionaryFeed(
+                id = "wikipedia_popular",
+                name = "Wikipedia 人気記事・時事語辞書",
+                url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/wikipedia_popular.tsv.gz",
+                enabled = true,
+            ),
+            ExternalDictionaryFeed(
                 id = "kaomoji_emoji",
                 name = "拡張顔文字・絵文字辞書 (CLDR)",
                 url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/kaomoji_emoji.tsv.gz",
+                enabled = false,
+            ),
+            ExternalDictionaryFeed(
+                id = "vehicles",
+                name = "自動車メーカー・車種辞書 (CC0)",
+                url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/vehicles.tsv.gz",
+                enabled = false,
+            ),
+            ExternalDictionaryFeed(
+                id = "wikipedia_general",
+                name = "Wikipedia 一般固有名詞辞書",
+                url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/wikipedia_general.tsv.gz",
                 enabled = false,
             ),
             ExternalDictionaryFeed(
@@ -228,6 +258,24 @@ class ExternalDictionaryFeedManager @Inject constructor(
                 id = "wikidata_it_terms",
                 name = "Wikidata IT用語辞書 (CC0)",
                 url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/wikidata_it_terms.tsv.gz",
+                enabled = false,
+            ),
+            ExternalDictionaryFeed(
+                id = "musicbrainz_artists",
+                name = "MusicBrainz アーティスト辞書 (CC0)",
+                url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/musicbrainz_artists.tsv.gz",
+                enabled = false,
+            ),
+            ExternalDictionaryFeed(
+                id = "madb_works",
+                name = "文化庁 メディア芸術DB 作品辞書",
+                url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/madb_works.tsv.gz",
+                enabled = false,
+            ),
+            ExternalDictionaryFeed(
+                id = "postal_jp",
+                name = "日本郵便 郵便番号辞書 (約12万件)",
+                url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/postal_jp.tsv.gz",
                 enabled = false,
             ),
         )
