@@ -76,7 +76,24 @@ class ExternalDictionaryFeedManager @Inject constructor(
         }.getOrElse { return defaultPresetFeeds() }
         val savedIds = saved.mapTo(HashSet()) { it.id }
         val missingPresets = defaultPresetFeeds().filter { it.id !in savedIds }
-        return if (missingPresets.isEmpty()) saved else saved + missingPresets
+        val merged = if (missingPresets.isEmpty()) saved else saved + missingPresets
+        if (!prefs.getBoolean(KEY_PRESET_DEFAULTS_V2_MIGRATED, false)) {
+            val defaultEnabledById = defaultPresetFeeds().associate { it.id to it.enabled }
+            val migrated = merged.map { feed ->
+                val defaultEnabled = defaultEnabledById[feed.id]
+                if (defaultEnabled == true && !feed.enabled) {
+                    feed.copy(enabled = true)
+                } else {
+                    feed
+                }
+            }
+            prefs.edit {
+                putString(KEY_FEEDS_JSON, gson.toJson(migrated))
+                putBoolean(KEY_PRESET_DEFAULTS_V2_MIGRATED, true)
+            }
+            return migrated
+        }
+        return merged
     }
 
     fun saveFeeds(feeds: List<ExternalDictionaryFeed>) {
@@ -189,6 +206,7 @@ class ExternalDictionaryFeedManager @Inject constructor(
         private const val PREFS_NAME = "external_dictionary_feeds"
         private const val KEY_FEEDS_JSON = "feeds_json"
         private const val KEY_LAST_CHECK_AT = "last_check_at"
+        private const val KEY_PRESET_DEFAULTS_V2_MIGRATED = "preset_defaults_v2_migrated"
         private const val DEFAULT_CONTEXT_ID = 1851
         private const val DEFAULT_FEED_SCORE = 3500
         private const val DEFAULT_SYNC_INTERVAL_MS = 24L * 60L * 60L * 1000L
@@ -228,49 +246,49 @@ class ExternalDictionaryFeedManager @Inject constructor(
                 id = "kaomoji_emoji",
                 name = "拡張顔文字・絵文字辞書 (CLDR)",
                 url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/kaomoji_emoji.tsv.gz",
-                enabled = false,
+                enabled = true,
             ),
             ExternalDictionaryFeed(
                 id = "vehicles",
                 name = "自動車メーカー・車種辞書 (CC0)",
                 url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/vehicles.tsv.gz",
-                enabled = false,
+                enabled = true,
             ),
             ExternalDictionaryFeed(
                 id = "wikipedia_general",
                 name = "Wikipedia 一般固有名詞辞書",
                 url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/wikipedia_general.tsv.gz",
-                enabled = false,
+                enabled = true,
             ),
             ExternalDictionaryFeed(
                 id = "wikidata_anime",
                 name = "Wikidata アニメ辞書 (CC0)",
                 url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/wikidata_anime.tsv.gz",
-                enabled = false,
+                enabled = true,
             ),
             ExternalDictionaryFeed(
                 id = "wikidata_artists",
                 name = "Wikidata アーティスト辞書 (CC0)",
                 url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/wikidata_artists.tsv.gz",
-                enabled = false,
+                enabled = true,
             ),
             ExternalDictionaryFeed(
                 id = "wikidata_it_terms",
                 name = "Wikidata IT用語辞書 (CC0)",
                 url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/wikidata_it_terms.tsv.gz",
-                enabled = false,
+                enabled = true,
             ),
             ExternalDictionaryFeed(
                 id = "musicbrainz_artists",
                 name = "MusicBrainz アーティスト辞書 (CC0)",
                 url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/musicbrainz_artists.tsv.gz",
-                enabled = false,
+                enabled = true,
             ),
             ExternalDictionaryFeed(
                 id = "madb_works",
                 name = "文化庁 メディア芸術DB 作品辞書",
                 url = "https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/madb_works.tsv.gz",
-                enabled = false,
+                enabled = true,
             ),
             ExternalDictionaryFeed(
                 id = "postal_jp",
