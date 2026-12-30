@@ -2203,4 +2203,6 @@ ABC abc 0123456789　ＡＢＣ　１２３４５
     <string name="settings_hub_toolbar_macro_summary">Clipboard, shortcut toolbar, templates, text macros</string>
     <string name="settings_hub_backup_info_title">Backup, advanced &amp; about</string>
     <string name="settings_hub_backup_info_summary">Backup &amp; restore, advanced settings, version &amp; licenses</string>
+    <string name="always_halfwidth_space_preference_title">Always insert half-width space</string>
+    <string name="always_halfwidth_space_preference_summary">When enabled, the space key always inserts a half-width space regardless of input mode or keyboard layout.</string>
 </resources>

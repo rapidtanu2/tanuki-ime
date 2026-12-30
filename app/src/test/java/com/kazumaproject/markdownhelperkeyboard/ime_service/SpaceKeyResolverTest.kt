@@ -74,4 +74,24 @@ class SpaceKeyResolverTest {
             assertEquals(" ", space)
         }
     }
+
+    @Test
+    fun alwaysHalfwidthSpaceForcesHalfWidthAcrossAllModesAndLayouts() {
+        listOf(true, false).forEach { directMode ->
+            listOf(true, false).forEach { customDirectHankaku ->
+                listOf(true, false).forEach { isFlick ->
+                    listOf(InputMode.ModeJapanese, InputMode.ModeEnglish, InputMode.ModeNumber).forEach { inputMode ->
+                        val space = resolveEmptySpaceForCurrentMode(
+                            isCustomLayoutDirectMode = directMode,
+                            customDirectModeSpaceHankakuPreference = customDirectHankaku,
+                            isFlick = isFlick,
+                            currentInputMode = inputMode,
+                            alwaysHalfwidthSpacePreference = true
+                        )
+                        assertEquals(" ", space)
+                    }
+                }
+            }
+        }
+    }
 }

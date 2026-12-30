@@ -530,6 +530,7 @@ object AppPreference {
     private val OMISSION_SEARCH = Pair("omission_search_preference", true)
     private val UNDO_ENABLE = Pair("undo_enable_preference", false)
     private val SPACE_HANKAKU_ENABLE = Pair("space_key_preference", false)
+    private val ALWAYS_HALFWIDTH_SPACE_ENABLE = Pair("always_halfwidth_space_preference", true)
     private val CUSTOM_DIRECT_MODE_SPACE_HANKAKU_ENABLE =
         Pair("custom_direct_mode_space_hankaku_preference", true)
     private val LIVE_CONVERSION_ENABLE = Pair("live_conversion_preference", false)
@@ -3017,6 +3018,15 @@ object AppPreference {
         get() = preferences.getBoolean(SPACE_HANKAKU_ENABLE.first, SPACE_HANKAKU_ENABLE.second)
         set(value) = preferences.edit {
             it.putBoolean(SPACE_HANKAKU_ENABLE.first, value ?: false)
+        }
+
+    var always_halfwidth_space_preference: Boolean
+        get() = preferences.getBoolean(
+            ALWAYS_HALFWIDTH_SPACE_ENABLE.first,
+            ALWAYS_HALFWIDTH_SPACE_ENABLE.second
+        )
+        set(value) = preferences.edit {
+            it.putBoolean(ALWAYS_HALFWIDTH_SPACE_ENABLE.first, value)
         }
 
     var custom_direct_mode_space_hankaku_preference: Boolean?

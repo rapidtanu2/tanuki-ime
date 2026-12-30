@@ -2528,6 +2528,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
     private var zeroQueryDisplayAsNormalCandidate: Boolean = true
     private var zeroQueryToggleEnabled: Boolean = true
     private var hankakuPreference: Boolean? = false
+    private var alwaysHalfwidthSpacePreference: Boolean = true
     private var customDirectModeSpaceHankakuPreference: Boolean = true
     private var isLiveConversionEnable: Boolean? = false
     private var liveConversionStartLength: Int = 1
@@ -5536,6 +5537,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             refreshCandidateStripContent()
         }
         hankakuPreference = preferences.hankakuPreference
+        alwaysHalfwidthSpacePreference = preferences.alwaysHalfwidthSpacePreference
         customDirectModeSpaceHankakuPreference =
             preferences.customDirectModeSpaceHankakuPreference
         isLiveConversionEnable = preferences.isLiveConversionEnable
@@ -34066,8 +34068,14 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         insertString: String, mainView: MainLayoutBinding, suggestions: List<Candidate>,
         reverseSpaceWidth: Boolean = false
     ) {
-        val reverseRomajiSpace = reverseSpaceWidth && currentQwertyRomajiModeForSession
-        val englishSpace = if (reverseSpaceWidth && !currentQwertyRomajiModeForSession) "　" else " "
+        val reverseRomajiSpace =
+            !alwaysHalfwidthSpacePreference && reverseSpaceWidth && currentQwertyRomajiModeForSession
+        val englishSpace =
+            if (!alwaysHalfwidthSpacePreference && reverseSpaceWidth && !currentQwertyRomajiModeForSession) {
+                "　"
+            } else {
+                " "
+            }
         clearZeroQueryAllState(refresh = false)
         val directSpace = if (reverseRomajiSpace) {
             oppositeSpace(qwertyEnableZenkakuSpacePreference == true)
@@ -34169,9 +34177,9 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             if (stringInTail.get().isNotEmpty()) return
             val romajiMode = currentQwertyRomajiModeForSession
             Timber.d("handleSpaceKeyClickInQWERTY: $romajiMode")
-            if (reverseRomajiSpace) {
+            if (!alwaysHalfwidthSpacePreference && reverseRomajiSpace) {
                 commitText(oppositeSpace(qwertyEnableZenkakuSpacePreference == true), 1)
-            } else if (romajiMode && qwertyEnableZenkakuSpacePreference == true) {
+            } else if (!alwaysHalfwidthSpacePreference && romajiMode && qwertyEnableZenkakuSpacePreference == true) {
                 handleSpaceKeyClick(false, insertString, suggestions, mainView)
             } else {
                 setSpaceKeyActionEnglishAndNumberNotEmpty(insertString, englishSpace)
@@ -36107,7 +36115,8 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             isCustomLayoutDirectMode = isCustomLayoutDirectMode,
             customDirectModeSpaceHankakuPreference = customDirectModeSpaceHankakuPreference,
             isFlick = isFlick,
-            currentInputMode = currentInputMode
+            currentInputMode = currentInputMode,
+            alwaysHalfwidthSpacePreference = alwaysHalfwidthSpacePreference
         )
     }
 
