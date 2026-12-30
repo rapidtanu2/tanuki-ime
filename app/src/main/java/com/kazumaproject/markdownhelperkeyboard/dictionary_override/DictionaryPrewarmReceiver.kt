@@ -197,6 +197,7 @@ class DictionaryPrewarmJobService : JobService() {
     internal companion object {
         internal const val JOB_ID = 0x5355_4D50 // "SUMP"
         private const val PREF_ENGLISH_PREDICTION_ENABLE = "english_prediction_enable_preference"
+        private const val PREF_AI_FEATURES_MASTER_ENABLED = "ai_features_master_enabled_preference"
         private const val PREF_JOINT_IME_RERANKER_ENABLE = "enable_joint_ime_reranker_preference"
 
         fun schedule(context: Context): Boolean {
@@ -237,7 +238,10 @@ class DictionaryPrewarmJobService : JobService() {
                     shouldPrewarmNazuna(
                         isSupported = CandidateRerankerProvider.isSupported,
                         isCpuSupported = CandidateRerankerProvider.isCpuSupported(),
-                        preferenceEnabled = prefs.getBoolean(PREF_JOINT_IME_RERANKER_ENABLE, true),
+                        preferenceEnabled = prefs.getBoolean(
+                            PREF_AI_FEATURES_MASTER_ENABLED,
+                            com.kazumaproject.markdownhelperkeyboard.BuildConfig.AI_ENABLED_BY_DEFAULT,
+                        ) && prefs.getBoolean(PREF_JOINT_IME_RERANKER_ENABLE, true),
                     )
                 },
                 prepareNazunaModel = {

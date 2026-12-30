@@ -10,7 +10,7 @@ class EnglishSpaceHelperTest {
 
     @Test
     fun resolveAutoCorrectReplacesTypoAndApostropheFixesOnly() {
-        val typoCandidate = Candidate(string = "the", type = 35, length = 3, score = 100)
+        val typoCandidate = Candidate(string = "the", type = 35, length = 3u, score = 100)
         assertEquals(
             "the",
             EnglishSpaceHelper.resolveAutoCorrectText("teh", listOf(typoCandidate), enabled = true)
@@ -20,14 +20,14 @@ class EnglishSpaceHelperTest {
             EnglishSpaceHelper.resolveAutoCorrectText("teh", listOf(typoCandidate), enabled = false)
         )
 
-        val apostropheCandidate = Candidate(string = "don't", type = 1, length = 4, score = 100)
+        val apostropheCandidate = Candidate(string = "don't", type = 1, length = 4u, score = 100)
         assertEquals(
             "don't",
             EnglishSpaceHelper.resolveAutoCorrectText("dont", listOf(apostropheCandidate), enabled = true)
         )
 
         // Do not aggressively replace short valid words like "a" -> "apple".
-        val completionCandidate = Candidate(string = "apple", type = 1, length = 1, score = 100)
+        val completionCandidate = Candidate(string = "apple", type = 1, length = 1u, score = 100)
         assertEquals(
             "a",
             EnglishSpaceHelper.resolveAutoCorrectText("a", listOf(completionCandidate), enabled = true)

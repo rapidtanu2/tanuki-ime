@@ -1988,6 +1988,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         val key = pendingZeroQueryKeyAfterCommit ?: return
         pendingZeroQueryKeyAfterCommit = null
         cancelZeroQueryLookup()
+        if (!::englishEngine.isInitialized) return
 
         if (!canShowZeroQueryAfterCommit(key)) {
             clearZeroQueryShownState(refresh = true)
@@ -2330,6 +2331,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         isInputViewActive && !isFullscreenMode && !currentInputType.isPassword() &&
         dictionaryInputConnection == null &&
         keyboardLayoutEditState.value !is KeyboardLayoutEditState.Enabled &&
+        appPreference.ai_features_master_enabled_preference &&
         appPreference.enable_gemma_translation_preference &&
         runtimeInputSharedPreferences.getBoolean(GemmaFloatingSettings.ENABLED, false) &&
         gemmaTranslationManager.isTranslationAvailable() &&
@@ -15374,6 +15376,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         }
         if (isTextMacroCandidateEnable || (
                 AppVariantConfig.hasGemma &&
+                    appPreference.ai_features_master_enabled_preference &&
                     appPreference.enable_gemma_translation_preference &&
                     gemmaTranslationManager.isTranslationAvailable()
                 )
@@ -15389,6 +15392,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
     private fun showSelectionActions(selectedText: String) {
         clearZeroQueryAllState(refresh = false)
         val gemmaAvailable = AppVariantConfig.hasGemma &&
+            appPreference.ai_features_master_enabled_preference &&
             appPreference.enable_gemma_translation_preference &&
             gemmaTranslationManager.isTranslationAvailable()
         if (!isTextMacroCandidateEnable && !gemmaAvailable) {
@@ -17842,7 +17846,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
                         } else {
                             if (moveFocusedBunsetsuSegment(delta = -1)) {
                             } else if (isHenkan.get()) {
-                                handleDeleteKeyInHenkan(suggestions, insertString)
+                                handleHenkanLeftResize(insertString)
                             } else {
                                 clearDeletedBuffer()
                             }
@@ -17862,9 +17866,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
                         } else {
                             if (moveFocusedBunsetsuSegment(delta = 1)) {
                             } else if (isHenkan.get()) {
-                                handleJapaneseModeSpaceKey(
-                                    mainView, suggestions, insertString
-                                )
+                                handleHenkanRightResize(insertString)
                             } else {
                                 clearDeletedBuffer()
                             }
@@ -20953,7 +20955,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
 
         if (invalidateRequest) {
             zenzLiveRequestToken += 1L
-            if (AppVariantConfig.hasZenz) {
+            if (AppVariantConfig.hasZenz && ::zenzRuntimeClient.isInitialized) {
                 zenzRuntimeClient.cancelActive()
             }
         }
@@ -22664,8 +22666,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             (if (omissionEnabledForKanaTypo) "|O1" else "|O0") +
             (if (flickTypoEnabledForKanaTypo) "|F1" else "|F0") +
             "|U${userDictionaryRepository.conversionRevision}|L${learnRepository.conversionRevision}"
-        val jointRerankerEnabled = CandidateRerankerProvider.isSupported &&
-            appPreference.enable_joint_ime_reranker_preference
+        val jointRerankerEnabled = isNazunaRerankerActive()
         if (!jointRerankerEnabled) {
             candidateReranker.unload()
         }
@@ -25519,8 +25520,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
 
         val result = queryBunsetsuConversion(targetSegment.reading)
         var candidates = result.candidates
-        if (CandidateRerankerProvider.isSupported &&
-            appPreference.enable_joint_ime_reranker_preference &&
+        if (isNazunaRerankerActive() &&
             candidateReranker.isReady &&
             targetSegment.reading.length >= 2 &&
             candidates.size > 1
@@ -26017,6 +26017,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         floatingKeyboardLayoutBinding: FloatingKeyboardLayoutBinding? = null
     ): Boolean {
         if (!isBunsetsuCursorMoveSessionActive()) return false
+        if ((bunsetsuConversionSession?.segments?.size ?: 0) <= 1) return false
         if (mainLayoutBinding == null) return false
         launchBunsetsuOperation { session -> moveFocusedBunsetsuSegmentNow(session, delta, floatingKeyboardLayoutBinding) }
         return true
@@ -26357,7 +26358,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
                             )
                         }
 
-                        InputTypeForIME.TextEmailAddress, InputTypeForIME.TextEmailSubject, InputTypeForIME.TextNextLine -> {
+                        InputTypeForIME.TextEmailSubject, InputTypeForIME.TextNextLine -> {
                             currentInputMode.set(InputMode.ModeJapanese)
                             setInputModeSwitchState()
                             setSideKeyPreviousState(true)
@@ -26386,6 +26387,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
 
                         InputTypeForIME.TextEditTextInWebView,
                         InputTypeForIME.TextPostalAddress,
+                        InputTypeForIME.TextEmailAddress,
                         InputTypeForIME.TextWebEmailAddress,
                         InputTypeForIME.TextPassword,
                         InputTypeForIME.TextVisiblePassword,
@@ -26518,6 +26520,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
                         InputTypeForIME.TextEmailAddress,
                         InputTypeForIME.TextEditTextInWebView,
                         InputTypeForIME.TextPostalAddress,
+                        InputTypeForIME.TextEmailAddress,
                         InputTypeForIME.TextWebEmailAddress,
                         InputTypeForIME.TextPassword,
                         InputTypeForIME.TextVisiblePassword,
@@ -26623,6 +26626,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
                         InputTypeForIME.TextEmailAddress,
                         InputTypeForIME.TextEditTextInWebView,
                         InputTypeForIME.TextPostalAddress,
+                        InputTypeForIME.TextEmailAddress,
                         InputTypeForIME.TextWebEmailAddress,
                         InputTypeForIME.TextPassword,
                         InputTypeForIME.TextVisiblePassword,
@@ -31923,8 +31927,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         if (enableTypoCorrectionJapaneseFlickKeyboardPreference == true || enabledDictionaryCategories.isNotEmpty()) return false
         if (SystemNgramRuntime.current().ruleCount != 0) return false
         if (predictionConfig.japanesePredictionEnabled && insertString.length >= 3) return false
-        val jointRerankerMayReorder = CandidateRerankerProvider.isSupported &&
-            appPreference.enable_joint_ime_reranker_preference &&
+        val jointRerankerMayReorder = isNazunaRerankerActive() &&
             candidateReranker.isReady &&
             insertString.length >= 2
         return !jointRerankerMayReorder
@@ -32082,8 +32085,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         }
         val shouldApplyLiveConversion =
             shouldStartLiveConversion(insertString) && !hasConvertedKatakana
-        val jointRerankerMayReorder = CandidateRerankerProvider.isSupported &&
-            appPreference.enable_joint_ime_reranker_preference &&
+        val jointRerankerMayReorder = isNazunaRerankerActive() &&
             candidateReranker.isReady &&
             insertString.length >= 2
         val applyLiveConversionBeforeCandidateStrip =
@@ -32207,8 +32209,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         }
         val shouldApplyLiveConversion =
             shouldStartLiveConversion(insertString) && !hasConvertedKatakana
-        val jointRerankerMayReorder = CandidateRerankerProvider.isSupported &&
-            appPreference.enable_joint_ime_reranker_preference &&
+        val jointRerankerMayReorder = isNazunaRerankerActive() &&
             candidateReranker.isReady &&
             insertString.length >= 2
         val applyLiveConversionBeforeCandidateStrip =
@@ -33088,7 +33089,13 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             input.isAllHalfWidthAscii() &&
             input.any(Char::isLetter)
         ) {
-            return queryEnglishEngineWhileCoreStarting(input, mode)
+            val earlyResult = queryEnglishEngineWhileCoreStarting(input, mode)
+            val merged = mergeEnglishLearnedPredictions(
+                input = input,
+                baseCandidates = earlyResult.candidates,
+                learnRepo = learnRepository ?: learnedRepositoryForSuggestion(),
+            )
+            return if (merged !== earlyResult.candidates) earlyResult.copy(candidates = merged) else earlyResult
         }
         val engine = awaitKanaKanjiEngineOrNull()
             ?: return KanaKanjiQueryResult(candidates = emptyList())
@@ -33128,10 +33135,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         }
         val effectiveNBest = maxOf(
             minNBestOverride,
-            if (
-                CandidateRerankerProvider.isSupported &&
-                appPreference.enable_joint_ime_reranker_preference
-            ) {
+            if (isNazunaRerankerActive()) {
                 maxOf(nBest ?: 4, appPreference.joint_ime_reranker_max_candidates_preference, 8)
             } else {
                 nBest ?: 4
@@ -35772,7 +35776,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
 
                     InputMode.ModeEnglish -> {
                         if (insertString.isEmpty() && tenkeyShowIMEButtonPreference != true) {
-                            toggleEmojiKeyboard()
+                            cycleTenkeyEnglishShiftState()
                         } else {
                             smallBigLetterConversionEnglish(sb, insertString)
                         }
@@ -35985,7 +35989,19 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             insertString
         }
 
-        if (stringInTail.get().isNotEmpty()) {
+        val hadTail = stringInTail.get().isNotEmpty()
+        val shouldLearnEnglishSpaceCommit = !hadTail &&
+            resolvedInsert.isNotEmpty() &&
+            space == " " &&
+            currentInputModeForSession == InputMode.ModeEnglish &&
+            currentInputType !in passwordTypes &&
+            isLearningWriteEnabled()
+        val showZeroQueryAfterSpaceCommit = !hadTail &&
+            resolvedInsert.isNotEmpty() &&
+            space == " " &&
+            currentInputModeForSession == InputMode.ModeEnglish
+
+        if (hadTail) {
             val extractedText = getExtractedText(ExtractedTextRequest(), 0)
             val currentCursorPosition = extractedText?.selectionEnd ?: 0
             commitText("$resolvedInsert$space$stringInTail", 1)
@@ -36009,6 +36025,13 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             henkanPressedWithBunsetsuDetect = false
             suggestionClickNum = 0
             suggestionAdapter?.updateHighlightPosition(-1)
+        }
+        if (shouldLearnEnglishSpaceCommit) {
+            recordEnglishDirectCommitLearning(resolvedInsert)
+        }
+        if (showZeroQueryAfterSpaceCommit) {
+            rememberZeroQueryKeyAfterCommit(resolvedInsert)
+            consumePendingZeroQueryAfterCommit()
         }
     }
 
