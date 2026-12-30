@@ -32546,8 +32546,9 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         val engineCandidates = coreResult.candidates
         val resultFromUserDictionary = userDictionaryDeferred?.await().orEmpty()
         val resultFromUserTemplate = (cachedUserTemplates ?: userTemplateDeferred!!.await()) +
-            com.kazumaproject.markdownhelperkeyboard.converter.date.DynamicDateTimeCandidateProvider.generate(insertString) +
             com.kazumaproject.markdownhelperkeyboard.converter.symbol.BuiltInSymbolCandidateProvider.generate(insertString)
+        val dynamicDateCandidates =
+            com.kazumaproject.markdownhelperkeyboard.converter.date.DynamicDateTimeCandidateProvider.generate(insertString)
         val resultFromLearnDictionary = learnDictionaryDeferred?.await().orEmpty()
 
         val romajiConversionResultList: List<Candidate> =
@@ -32564,6 +32565,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             userDictionaryCandidates = resultFromUserDictionary,
             engineCandidates = engineCandidates,
             romajiCandidates = romajiConversionResultList,
+            dynamicDateCandidates = dynamicDateCandidates,
         )
 
         val filteredCandidates = result.filter { candidate ->
@@ -32697,8 +32699,9 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         }
         val resultFromUserDictionary = userDictionaryDeferred?.await().orEmpty()
         val resultFromUserTemplate = (cachedUserTemplates ?: userTemplateDeferred!!.await()) +
-            com.kazumaproject.markdownhelperkeyboard.converter.date.DynamicDateTimeCandidateProvider.generate(insertString) +
             com.kazumaproject.markdownhelperkeyboard.converter.symbol.BuiltInSymbolCandidateProvider.generate(insertString)
+        val dynamicDateCandidates =
+            com.kazumaproject.markdownhelperkeyboard.converter.date.DynamicDateTimeCandidateProvider.generate(insertString)
         val resultFromLearnDictionary = learnDictionaryDeferred?.await().orEmpty()
         recordZenzReading(insertString, token, zenzContext, coreResult)
         val engineResult = coreResult.bunsetsuResult
@@ -32722,6 +32725,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             userDictionaryCandidates = resultFromUserDictionary,
             engineCandidates = engineCandidates,
             romajiCandidates = romajiConversionResultList,
+            dynamicDateCandidates = dynamicDateCandidates,
         )
         val filteredCandidates = measureDebugStage("IMEService.getSuggestionList.ngWordFilterDistinct") {
             result.filter { candidate ->
@@ -32866,6 +32870,8 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             userDictionaryCandidates = resultFromUserDictionary,
             engineCandidates = engineCandidates,
             romajiCandidates = romajiConversionResultList,
+            dynamicDateCandidates =
+                com.kazumaproject.markdownhelperkeyboard.converter.date.DynamicDateTimeCandidateProvider.generate(insertString),
         )
 
         val filteredCandidates = result.filter { candidate ->

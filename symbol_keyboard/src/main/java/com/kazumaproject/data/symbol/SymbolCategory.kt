@@ -2,13 +2,13 @@ package com.kazumaproject.data.symbol
 
 enum class SymbolCategory {
 
+    Hankaku,
+
     /** Brackets and Quotes: All forms of parentheses, brackets, and quotation marks. */
     BRACKETS_AND_QUOTES,
 
     /** Punctuation and Diacritics: Punctuation, separators, and standalone diacritical marks. */
     PUNCTUATION_AND_DIACRITICS,
-    
-    Hankaku,
 
     /** General Symbols: Miscellaneous symbols and iteration marks that don't fit other categories. */
     GENERAL,
@@ -22,8 +22,17 @@ enum class SymbolCategory {
     /** Geometric Shapes: Geometric shapes like circles, squares, and triangles. */
     GEOMETRIC_SHAPES,
 
-    /** Latin Alphabet: Latin alphabet characters, including full-width and accented versions. */
-    ALPHABET_LATIN,
+    /** Box Drawing: Characters used for drawing boxes and tables. */
+    BOX_DRAWING,
+
+    /** Pictographs and Icons: Emoji, weather symbols, game pieces, and other ideograms. */
+    PICTOGRAPHS_AND_ICONS,
+
+    /** Enclosed Characters: Numbers or letters enclosed in circles or parentheses. */
+    ENCLOSED_CHARACTERS,
+
+    /** Roman Numerals: Symbols representing Roman numerals. */
+    ROMAN_NUMERALS,
 
     /** Greek Alphabet: Characters from the Greek alphabet. */
     ALPHABET_GREEK,
@@ -31,17 +40,8 @@ enum class SymbolCategory {
     /** Cyrillic Alphabet: Characters from the Cyrillic alphabet. */
     ALPHABET_CYRILLIC,
 
-    /** Box Drawing: Characters used for drawing boxes and tables. */
-    BOX_DRAWING,
-
-    /** Pictographs and Icons: Emoji, weather symbols, game pieces, and other ideograms. */
-    PICTOGRAPHS_AND_ICONS,
-
-    /** Roman Numerals: Symbols representing Roman numerals. */
-    ROMAN_NUMERALS,
-
-    /** Enclosed Characters: Numbers or letters enclosed in circles or parentheses. */
-    ENCLOSED_CHARACTERS,
+    /** Latin Alphabet: Latin alphabet characters, including full-width and accented versions. */
+    ALPHABET_LATIN,
 
     /** Phonetic Symbols: Symbols representing phonetic sounds, such as from the IPA. */
     PHONETIC_SYMBOLS,

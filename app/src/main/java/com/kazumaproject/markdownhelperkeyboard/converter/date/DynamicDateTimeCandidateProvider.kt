@@ -11,7 +11,7 @@ import java.util.Locale
  */
 object DynamicDateTimeCandidateProvider {
 
-    private const val BASE_SCORE = 2000
+    private const val BASE_SCORE = 7000
 
     fun generate(
         reading: String,
@@ -28,6 +28,7 @@ object DynamicDateTimeCandidateProvider {
             "あさって", "みょうごにち" -> formatDates(offsetDays(calendar, 2), locale)
             "おととい", "いっさくじつ" -> formatDates(offsetDays(calendar, -2), locale)
             "いま", "じこく" -> formatTimes(calendar, locale)
+            "なう" -> formatNow(calendar, locale)
             "ことし" -> formatYears(offsetYears(calendar, 0))
             "らいねん" -> formatYears(offsetYears(calendar, 1))
             "きょねん", "さくねん" -> formatYears(offsetYears(calendar, -1))
@@ -68,6 +69,11 @@ object DynamicDateTimeCandidateProvider {
         val hmKanji = SimpleDateFormat("H時m分", locale).format(time)
         val hmsColon = SimpleDateFormat("HH:mm:ss", locale).format(time)
         return listOf(hmColon, hmKanji, hmsColon).distinct()
+    }
+
+    private fun formatNow(cal: Calendar, locale: Locale): List<String> {
+        val formatted = SimpleDateFormat("yyyy/MM/dd HH:mm:ss", locale).format(cal.time)
+        return listOf("なう($formatted)")
     }
 
     private fun formatYears(cal: Calendar): List<String> {
