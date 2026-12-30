@@ -465,7 +465,7 @@ object JointCandidatePoolBuilder {
         } else {
             orthographyOrdered
         }
-        return if (bigramContextBonuses.isNotEmpty()) {
+        val finalCandidates = if (bigramContextBonuses.isNotEmpty()) {
             BigramContextReranker.preserveBoostedOrderAfterRerank(
                 input = reading,
                 candidates = promoted,
@@ -473,6 +473,26 @@ object JointCandidatePoolBuilder {
             )
         } else {
             promoted
+        }
+        return demoteKanaTypoCorrectionCandidates(finalCandidates)
+    }
+
+    private fun demoteKanaTypoCorrectionCandidates(candidates: List<Candidate>): List<Candidate> {
+        val typoType =
+            com.kazumaproject.markdownhelperkeyboard.converter.candidate.CANDIDATE_TYPE_KANA_TYPO_CORRECTION
+        val corrections = candidates.filter { it.type == typoType }
+        if (corrections.isEmpty()) return candidates
+        val normals = candidates.filterNot { it.type == typoType }
+        if (normals.isEmpty()) return candidates
+        val headCount = minOf(2, normals.size)
+        return buildList(candidates.size) {
+            for (i in 0 until headCount) {
+                add(normals[i])
+            }
+            addAll(corrections)
+            for (i in headCount until normals.size) {
+                add(normals[i])
+            }
         }
     }
 

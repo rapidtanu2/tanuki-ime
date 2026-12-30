@@ -149,7 +149,7 @@ class SymbolAdapter :
                 holder.symbolTextView.textAlignment = View.TEXT_ALIGNMENT_CENTER
                 holder.symbolTextView.maxLines = 2
                 holder.symbolTextView.setPadding(0, 0, 0, 0)
-                holder.itemView.layoutParams?.width = ViewGroup.LayoutParams.WRAP_CONTENT
+                holder.itemView.layoutParams?.width = ViewGroup.LayoutParams.MATCH_PARENT
                 KeyboardFontApplicator.apply(
                     holder.symbolTextView,
                     if (useKeyboardFont) keyboardFontSnapshot

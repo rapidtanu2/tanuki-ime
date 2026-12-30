@@ -29,8 +29,9 @@ class ExternalDictionaryFeedManagerTest {
     @Test
     fun defaultPresetFeedsPointToImeDictBuilderReleases() {
         val feeds = ExternalDictionaryFeedManager.defaultPresetFeeds()
-        assertEquals(3, feeds.size)
+        assertEquals(14, feeds.size)
         assertTrue(feeds.all { it.url.startsWith("https://github.com/rapidtanu2/ime-dict-builder/releases/latest/download/") })
-        assertTrue(feeds.all { !it.enabled })
+        assertTrue(feeds.first { it.id == "postal_jp" }.enabled.not())
+        assertTrue(feeds.filter { it.id != "postal_jp" }.all { it.enabled })
     }
 }

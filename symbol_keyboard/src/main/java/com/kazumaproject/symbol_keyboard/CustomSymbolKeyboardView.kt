@@ -1026,8 +1026,8 @@ class CustomSymbolKeyboardView @JvmOverloads constructor(
 
                         when {
                             isAsciiArtCategory -> symbolAdapter.setItemMargins(6, 6, context)
-                            currentMode == SymbolMode.EMOTICON -> symbolAdapter.setItemMargins(10, 8, context)
-                            currentMode == SymbolMode.SYMBOL -> symbolAdapter.setItemMargins(14, 8, context)
+                            currentMode == SymbolMode.EMOTICON -> symbolAdapter.setItemMargins(6, 6, context)
+                            currentMode == SymbolMode.SYMBOL -> symbolAdapter.setItemMargins(4, 6, context)
                             else -> symbolAdapter.setItemMargins(4, 3, context)
                         }
 

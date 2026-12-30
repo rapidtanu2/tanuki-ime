@@ -271,7 +271,9 @@ class GemmaTranslationManager @Inject constructor(
 
     suspend fun initializeIfEnabled(forceReload: Boolean = false): Boolean {
         return initializeMutex.withLock {
-            if (!appPreference.enable_gemma_translation_preference) {
+            if (!appPreference.ai_features_master_enabled_preference ||
+                !appPreference.enable_gemma_translation_preference
+            ) {
                 runtimeClient.close()
                 lastErrorMessage = null
                 _loadState.value = GemmaLoadState.Disabled

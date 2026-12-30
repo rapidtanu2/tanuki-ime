@@ -68,7 +68,12 @@ class ExternalDictionaryFeedManager @Inject constructor(
     fun getFeeds(): List<ExternalDictionaryFeed> {
         val raw = prefs.getString(KEY_FEEDS_JSON, null)
         if (raw.isNullOrBlank()) {
-            return defaultPresetFeeds()
+            val defaults = defaultPresetFeeds()
+            prefs.edit {
+                putString(KEY_FEEDS_JSON, gson.toJson(defaults))
+                putBoolean(KEY_PRESET_DEFAULTS_V2_MIGRATED, true)
+            }
+            return defaults
         }
         val saved = runCatching {
             val type = object : TypeToken<List<ExternalDictionaryFeed>>() {}.type
