@@ -362,6 +362,16 @@ class TenKey(context: Context, attributeSet: AttributeSet) :
             context, com.kazumaproject.core.R.drawable.symbol, keyboardFontSnapshot
         )
 
+    private val cachedSymbolCharDrawable: Drawable?
+        get() = KeyboardFontGlyphDrawable.create(
+            context, com.kazumaproject.core.R.drawable.symbol_char, keyboardFontSnapshot
+        )
+
+    private val cachedNumberModeDrawable: Drawable?
+        get() = KeyboardFontGlyphDrawable.create(
+            context, com.kazumaproject.core.R.drawable.input_mode_number_select_custom, keyboardFontSnapshot
+        )
+
     private val cachedShiftOffDrawable: Drawable? by lazy {
         ContextCompat.getDrawable(
             context,
@@ -2745,6 +2755,11 @@ class TenKey(context: Context, attributeSet: AttributeSet) :
                         handleClickInputModeSwitch()
                     } else if (key == Key.SideKeyNumberMode) {
                         switchToNumberMode()
+                    } else if (key == Key.SideKeyPreviousChar &&
+                        useThreeStateKeyboard &&
+                        currentInputMode.value != InputMode.ModeNumber
+                    ) {
+                        switchThreeStatePreviousKeyToNumberMode()
                     }
                 }
 
@@ -3376,7 +3391,7 @@ class TenKey(context: Context, attributeSet: AttributeSet) :
         val newInputMode = if (useThreeStateKeyboard) {
             when (currentInputMode.value) {
                 InputMode.ModeJapanese -> InputMode.ModeEnglish
-                InputMode.ModeEnglish -> InputMode.ModeNumber
+                InputMode.ModeEnglish -> InputMode.ModeJapanese
                 InputMode.ModeNumber -> InputMode.ModeJapanese
             }
         } else {
@@ -3392,6 +3407,13 @@ class TenKey(context: Context, attributeSet: AttributeSet) :
         applyInputModePresentation(newInputMode)
         _currentInputMode.update { newInputMode }
         inputModeChangedListener?.invoke(newInputMode)
+    }
+
+    private fun switchThreeStatePreviousKeyToNumberMode() {
+        if (!useThreeStateKeyboard || currentInputMode.value == InputMode.ModeNumber) return
+        applyInputModePresentation(InputMode.ModeNumber)
+        _currentInputMode.update { InputMode.ModeNumber }
+        inputModeChangedListener?.invoke(InputMode.ModeNumber)
     }
 
     private fun switchToNumberMode() {
@@ -3627,19 +3649,22 @@ class TenKey(context: Context, attributeSet: AttributeSet) :
         binding.apply {
             keyReturn.apply {
                 visibility = View.VISIBLE
-                setImageDrawable(
+                val previousKeyDrawable = if (useThreeStateKeyboard && currentInputMode.value != InputMode.ModeNumber) {
+                    cachedNumberModeDrawable
+                } else {
                     cachedUndoDrawable
+                }
+                KeyboardFontGlyphDrawable.setImageDrawable(
+                    this,
+                    previousKeyDrawable,
+                    keyboardFontSnapshot,
                 )
             }
             sideKeySymbolModeContainer.apply {
                 visibility = View.VISIBLE
                 setImages(
-                    KeyboardFontGlyphDrawable.create(
-                        context,
-                        com.kazumaproject.core.R.drawable.input_mode_number_select_custom,
-                        keyboardFontSnapshot,
-                    ),
-                    cachedSymbolDrawable,
+                    cachedNumberModeDrawable,
+                    cachedSymbolCharDrawable,
                 )
             }
             keySpace.apply {

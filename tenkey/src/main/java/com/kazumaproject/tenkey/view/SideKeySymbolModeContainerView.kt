@@ -62,7 +62,7 @@ class SideKeySymbolModeContainerView @JvmOverloads constructor(
         )
         KeyboardFontGlyphDrawable.setImageResource(
             symbolButton,
-            com.kazumaproject.core.R.drawable.symbol,
+            com.kazumaproject.core.R.drawable.symbol_char,
             snapshot,
         )
     }

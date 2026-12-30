@@ -509,6 +509,7 @@ class KeyboardFontGlyphDrawable private constructor(
                 translateY = 24.8f,
             )
             put(R.drawable.symbol, IconSpec(100f, 100f, listOf(glyph("記", 0.51f, 0.27f, 0.95f, 0.73f)), decorations = listOf(smileDecoration), ink = Ink.BLACK))
+            put(R.drawable.symbol_char, IconSpec(100f, 100f, listOf(glyph("記", 0.27f, 0.27f, 0.73f, 0.73f)), ink = Ink.BLACK))
             put(R.drawable.open_bracket, IconSpec(100f, 100f, listOf(glyph("(", 0.41f, 0.37f, 0.59f, 0.63f)), ink = Ink.BLACK))
             put(R.drawable.qwerty_number, IconSpec(1281f, 609f, listOf(glyph("123", 0.01f, 0.01f, 0.99f, 0.99f)), ink = Ink.BLACK))
             put(R.drawable.qwerty_symbol, IconSpec(29f, 12f, listOf(glyph("#+=", 0.01f, 0.01f, 0.99f, 0.99f)), ink = Ink.BLACK))
