@@ -188,19 +188,19 @@ fun resolveInputModeSwitchIconResId(
             InputMode.ModeJapanese -> if (isGojuon) {
                 R.drawable.input_mode_japanese_select_gojuon
             } else {
-                R.drawable.input_mode_japanese_select
+                R.drawable.input_mode_japanese_select_two
             }
 
             InputMode.ModeEnglish -> if (isGojuon) {
                 R.drawable.input_mode_english_select_gojuon
             } else {
-                R.drawable.input_mode_english_select
+                R.drawable.input_mode_english_select_two
             }
 
             InputMode.ModeNumber -> if (isGojuon) {
                 R.drawable.input_mode_number_select_gojuon
             } else {
-                R.drawable.input_mode_number_select
+                R.drawable.input_mode_number_select_two
             }
         }
     } else {

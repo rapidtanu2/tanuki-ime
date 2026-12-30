@@ -50,7 +50,10 @@ internal class InputModeSwitchIconDrawable(
         R.drawable.input_mode_english_custom -> listOf("A", "B", "C")
         R.drawable.input_mode_number_select_gojuon -> listOf("1", "2", "3")
         R.drawable.language_japanese_kana_left_bold_24px,
-        R.drawable.language_japanese_kana_right_bold_24px -> listOf("あ", "a")
+        R.drawable.language_japanese_kana_right_bold_24px,
+        R.drawable.input_mode_japanese_select_two,
+        R.drawable.input_mode_english_select_two,
+        R.drawable.input_mode_number_select_two -> listOf("あ", "a")
         else -> listOf("あ", "a", "1")
     }
     private val wordIcon = resourceId in setOf(R.drawable.input_mode_japanese_select_gojuon,

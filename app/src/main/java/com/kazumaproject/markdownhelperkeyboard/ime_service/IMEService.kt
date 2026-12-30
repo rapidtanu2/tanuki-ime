@@ -14208,13 +14208,15 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             }
 
             Key.SideKeyPreviousChar -> {
-                when (currentTenkeyInputMode(mainView)) {
-                    is InputMode.ModeNumber -> {
-
+                if (isGojuonSurface()) {
+                    when (currentTenkeyInputMode(mainView)) {
+                        is InputMode.ModeNumber -> Unit
+                        else -> if (!isFlick) setNextReturnInputCharacter(insertString)
                     }
-
-                    else -> {
-                        if (!isFlick) setNextReturnInputCharacter(insertString)
+                } else {
+                    when (currentTenkeyInputMode(mainView)) {
+                        is InputMode.ModeNumber -> if (!isFlick) setNextReturnInputCharacter(insertString)
+                        else -> Unit
                     }
                 }
             }
@@ -14250,8 +14252,10 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
 
             Key.SideKeySymbol -> {
                 vibrate()
+                val current = _keyboardSymbolViewState.value
                 _keyboardSymbolViewState.value = SymbolKeyboardState(
-                    isShown = !_keyboardSymbolViewState.value.isShown
+                    isShown = !(current.isShown && current.mode == SymbolMode.SYMBOL),
+                    mode = SymbolMode.SYMBOL,
                 )
                 stringInTail.set("")
                 finishComposingText()
@@ -14443,9 +14447,16 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             }
 
             Key.SideKeyPreviousChar -> {
-                when (currentFloatingKanaInputMode(floatingKeyboardLayoutBinding)) {
-                    is InputMode.ModeNumber -> Unit
-                    else -> if (!isFlick) setNextReturnInputCharacter(insertString)
+                if (isGojuonSurface()) {
+                    when (currentFloatingKanaInputMode(floatingKeyboardLayoutBinding)) {
+                        is InputMode.ModeNumber -> Unit
+                        else -> if (!isFlick) setNextReturnInputCharacter(insertString)
+                    }
+                } else {
+                    when (currentFloatingKanaInputMode(floatingKeyboardLayoutBinding)) {
+                        is InputMode.ModeNumber -> if (!isFlick) setNextReturnInputCharacter(insertString)
+                        else -> Unit
+                    }
                 }
             }
 
@@ -14486,8 +14497,10 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
 
             Key.SideKeySymbol -> {
                 vibrate()
+                val current = _keyboardSymbolViewState.value
                 _keyboardSymbolViewState.value = SymbolKeyboardState(
-                    isShown = !_keyboardSymbolViewState.value.isShown
+                    isShown = !(current.isShown && current.mode == SymbolMode.SYMBOL),
+                    mode = SymbolMode.SYMBOL,
                 )
                 stringInTail.set("")
                 finishComposingText()
@@ -21857,8 +21870,11 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
                     ensureFloatingKeyboardBinding()?.let { floatingKeyboardLayoutBinding ->
                         if (isSymbolKeyboardShow.isShown) {
                             setSymbolsFloating(floatingKeyboardLayoutBinding,
-                                if (isSymbolKeyboardShow.mode == SymbolMode.CLIPBOARD) SymbolMode.CLIPBOARD
-                                else symbolKeyboardFirstItem ?: SymbolMode.EMOJI)
+                                when (isSymbolKeyboardShow.mode) {
+                                    SymbolMode.CLIPBOARD,
+                                    SymbolMode.SYMBOL -> isSymbolKeyboardShow.mode
+                                    else -> symbolKeyboardFirstItem ?: SymbolMode.EMOJI
+                                })
                             hideKeyboardViews(getFloatingKeyboardSurface() ?: return@let)
                             floatingKeyboardLayoutBinding.floatingSymbolKeyboard.isVisible = true
                         } else {
@@ -21898,7 +21914,14 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
                         if (isSymbolKeyboardShow.mode == SymbolMode.CLIPBOARD) {
                             setSymbolsClipboard(mainView = mainView)
                         } else {
-                            setSymbols(mainView)
+                            setSymbols(
+                                mainView = mainView,
+                                initialMode = if (isSymbolKeyboardShow.mode == SymbolMode.SYMBOL) {
+                                    SymbolMode.SYMBOL
+                                } else {
+                                    symbolKeyboardFirstItem ?: SymbolMode.EMOJI
+                                },
+                            )
                         }
                     } else {
                         if (isGojuonSurface()) {
@@ -29597,7 +29620,10 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         resetFlagsSuggestionClick()
     }
 
-    private suspend fun setSymbols(mainView: MainLayoutBinding) {
+    private suspend fun setSymbols(
+        mainView: MainLayoutBinding,
+        initialMode: SymbolMode = symbolKeyboardFirstItem ?: SymbolMode.EMOJI,
+    ) {
         val engine = awaitKanaKanjiEngineOrNull() ?: return
         coroutineScope {
             if (cachedEmoji == null || cachedEmoticons == null || cachedSymbols == null) {
@@ -29622,7 +29648,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             symbols = cachedSymbols ?: emptyList(),
             clipBoardItems = currentClipboardItems,
             symbolsHistory = cachedClickedSymbolHistory ?: emptyList(),
-            symbolMode = symbolKeyboardFirstItem ?: SymbolMode.EMOJI,
+            symbolMode = initialMode,
             defaultEmojiSkinTone = defaultEmojiSkinTonePreference
 
         )
@@ -31600,7 +31626,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
                     }
 
                     is InputMode.ModeNumber -> {
-                        setSideKeyPreviousState(false)
+                        setSideKeyPreviousState(true)
                         setSideKeySpaceDrawable(cachedSpaceDrawable)
                         setNumberSmallKeyPresentation()
                     }
@@ -31667,7 +31693,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
                 }
 
                 is InputMode.ModeNumber -> {
-                    setSideKeyPreviousState(false)
+                    setSideKeyPreviousState(true)
                     setSideKeySpaceDrawable(cachedSpaceDrawable)
                     setNumberSmallKeyPresentation()
                 }
