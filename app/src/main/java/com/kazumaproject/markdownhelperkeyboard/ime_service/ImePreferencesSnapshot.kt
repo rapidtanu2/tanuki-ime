@@ -95,6 +95,7 @@ data class ImePreferencesSnapshot(
     val zeroQueryDisplayAsNormalCandidate: Boolean = true,
     val zeroQueryToggleEnabled: Boolean = true,
     val hankakuPreference: Boolean,
+    val alwaysHalfwidthSpacePreference: Boolean = true,
     val customDirectModeSpaceHankakuPreference: Boolean,
     val isLiveConversionEnable: Boolean,
     val liveConversionStartLength: Int,
@@ -414,6 +415,7 @@ data class ImePreferencesSnapshot(
                     appPreference.zero_query_display_as_normal_candidate_preference,
                 zeroQueryToggleEnabled = appPreference.zero_query_toggle_visibility_preference,
                 hankakuPreference = appPreference.space_hankaku_preference ?: false,
+                alwaysHalfwidthSpacePreference = appPreference.always_halfwidth_space_preference,
                 customDirectModeSpaceHankakuPreference =
                     appPreference.custom_direct_mode_space_hankaku_preference ?: true,
                 isLiveConversionEnable = appPreference.live_conversion_preference ?: false,

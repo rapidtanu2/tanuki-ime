@@ -2201,4 +2201,6 @@ ABC abc 0123456789　ＡＢＣ　１２３４５
     <string name="settings_hub_toolbar_macro_summary">クリップボード・ショートカットバー、定型文、テキストマクロ</string>
     <string name="settings_hub_backup_info_title">バックアップ・詳細・アプリ情報</string>
     <string name="settings_hub_backup_info_summary">バックアップ・復元、詳細設定、バージョン・ライセンス</string>
+    <string name="always_halfwidth_space_preference_title">空白を常に半角で入力</string>
+    <string name="always_halfwidth_space_preference_summary">オンにすると、入力モードやキーボードの種類にかかわらず空白キーで常に半角スペースを入力します。</string>
 </resources>

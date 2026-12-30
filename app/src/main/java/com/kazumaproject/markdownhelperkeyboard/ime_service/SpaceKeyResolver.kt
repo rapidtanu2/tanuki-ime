@@ -6,8 +6,12 @@ fun resolveEmptySpaceForCurrentMode(
     isCustomLayoutDirectMode: Boolean,
     customDirectModeSpaceHankakuPreference: Boolean,
     isFlick: Boolean,
-    currentInputMode: InputMode
+    currentInputMode: InputMode,
+    alwaysHalfwidthSpacePreference: Boolean = false
 ): String {
+    if (alwaysHalfwidthSpacePreference) {
+        return " "
+    }
     if (isCustomLayoutDirectMode) {
         return if (customDirectModeSpaceHankakuPreference) " " else "　"
     }

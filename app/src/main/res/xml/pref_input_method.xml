@@ -4,6 +4,12 @@
 
     <PreferenceCategory android:title="@string/setting_category_input_method_title">
 
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="always_halfwidth_space_preference"
+            android:summary="@string/always_halfwidth_space_preference_summary"
+            android:title="@string/always_halfwidth_space_preference_title" />
+
         <Preference
             android:key="setting_route_gojuon_preferences"
             android:title="@string/gojuon_settings_category"

@@ -65,6 +65,7 @@ object SettingSearchIndex {
         "qwerty_romaji_hankaku_symbol_preference" to "ローマ字入力時の半角記号",
         "qwerty_romaji_space_flick_preference" to "スペースキーのフリック",
         "qwerty_romaji_zenkaku_space_preference" to "ローマ字キーボードの全角スペース",
+        "always_halfwidth_space_preference" to "空白を常に半角で入力",
         "qwerty_show_cursor_buttons_preference" to "カーソルボタン",
         "qwerty_show_emoji_button_preference" to "絵文字ボタン",
         "qwerty_show_kutouten_buttons_preference" to "句読点ボタン",
