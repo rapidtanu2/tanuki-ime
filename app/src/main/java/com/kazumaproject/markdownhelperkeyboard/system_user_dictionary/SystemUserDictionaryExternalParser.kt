@@ -24,18 +24,36 @@ object SystemUserDictionaryExternalParser {
             .split('\n')
 
         val entries = mutableListOf<ParsedEntry>()
+        val seen = HashSet<Pair<String, String>>()
         var skipped = 0
 
         lines.forEach { line ->
             val parsed = parseLine(line)
             if (parsed == null) {
                 skipped += 1
-            } else {
+            } else if (seen.add(parsed.yomi to parsed.tango)) {
                 entries += parsed
             }
         }
 
         return ParseResult(entries = entries, skippedLines = skipped)
+    }
+
+    private val railwayCompanyPrefixRegex = Regex(
+        "^(?:JR北海道|JR東日本|JR東海|JR西日本|JR四国|JR九州|JR|" +
+            "東京メトロ|都営地下鉄|都営|Osaka\\s*Metro|大阪メトロ|" +
+            "大阪市営地下鉄|京都市営地下鉄|名古屋市営地下鉄|福岡市営地下鉄|" +
+            "札幌市営地下鉄|仙台市営地下鉄|横浜市営地下鉄|神戸市営地下鉄|" +
+            "東急電鉄|東急|東武鉄道|東武|西武鉄道|西武|京王電鉄|京王|" +
+            "小田急電鉄|小田急|京成電鉄|京成|京浜急行電鉄|京急|相模鉄道|相鉄|" +
+            "阪急電鉄|阪急|阪神電気鉄道|阪神|近畿日本鉄道|近鉄|" +
+            "南海電気鉄道|南海|京阪電気鉄道|京阪|名古屋鉄道|名鉄|西日本鉄道|西鉄)\\s*(.+駅)$"
+    )
+
+    private fun stripRailwayCompanyPrefix(tango: String): String {
+        val match = railwayCompanyPrefixRegex.matchEntire(tango) ?: return tango
+        val stripped = match.groupValues.getOrNull(1).orEmpty()
+        return if (stripped.length >= 2) stripped else tango
     }
 
     private fun decodeText(bytes: ByteArray): String {
@@ -81,7 +99,8 @@ object SystemUserDictionaryExternalParser {
         val yomi = normalized[yomiIndex]
         val tangoIndex = columns.indices.firstOrNull { idx -> idx != yomiIndex && columns[idx].isNotBlank() }
             ?: return null
-        val tango = columns[tangoIndex]
+        val rawTango = columns[tangoIndex]
+        val tango = stripRailwayCompanyPrefix(rawTango)
 
         val posHint = columns.indices
             .firstOrNull { idx -> idx != yomiIndex && idx != tangoIndex && looksLikePosHint(columns[idx]) }

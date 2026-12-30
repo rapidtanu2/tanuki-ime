@@ -38,6 +38,9 @@ class DynamicDateTimeCandidateProviderTest {
         assertTrue("9時25分" in nowTexts)
         assertTrue("09:25:42" in nowTexts)
 
+        val nau = DynamicDateTimeCandidateProvider.generate("なう", fixedCalendar(), Locale.JAPAN)
+        assertEquals(listOf("なう(2026/12/21 09:25:42)"), nau.map { it.string })
+
         val year = DynamicDateTimeCandidateProvider.generate("ことし", fixedCalendar(), Locale.JAPAN)
         assertEquals(listOf("2026年", "令和8年"), year.map { it.string })
     }

@@ -107,6 +107,7 @@ object PersonalCandidateMerger {
         userDictionaryCandidates: List<Candidate>,
         engineCandidates: List<Candidate>,
         romajiCandidates: List<Candidate> = emptyList(),
+        dynamicDateCandidates: List<Candidate> = emptyList(),
     ): List<Candidate> {
         val exactLearned = ArrayList<Candidate>()
         val prefixLearned = ArrayList<Candidate>()
@@ -139,6 +140,7 @@ object PersonalCandidateMerger {
             exactUserDict.size +
             exactLearned.size +
             engineCandidates.size +
+            dynamicDateCandidates.size +
             prefixLearned.size +
             prefixUserDict.size +
             romajiCandidates.size
@@ -147,6 +149,7 @@ object PersonalCandidateMerger {
         result.addAll(exactUserDict)
         result.addAll(exactLearned)
         result.addAll(protectedEngine)
+        result.addAll(dynamicDateCandidates)
         if (isPredictionMode) {
             result.addAll(prefixLearned)
             result.addAll(prefixUserDict)

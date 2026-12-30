@@ -302,7 +302,7 @@ object AppPreference {
     private val SYSTEM_DICTIONARY_PREDICTION_ENABLE_PREFERENCE =
         Pair("system_dictionary_prediction_enable_preference", true)
     private val PREDICTION_MINIMUM_INPUT_LENGTH_PREFERENCE =
-        Pair("prediction_minimum_input_length_preference", 3)
+        Pair("prediction_minimum_input_length_preference", 1)
     private val SYSTEM_PREDICTION_CANDIDATE_LIMIT_PREFERENCE =
         Pair("system_prediction_candidate_limit_preference", 4)
     private val PREDICTION_LOOKAHEAD_CHARACTER_COUNT_PREFERENCE =
@@ -603,9 +603,9 @@ object AppPreference {
     private val DEFAULT_EMOJI_SKIN_TONE_PREFERENCE =
         Pair("default_emoji_skin_tone_preference", EmojiSkinToneSupport.DEFAULT_SKIN_TONE)
 
-    private val CANDIDATE_COLUMN_PREFERENCE = Pair("candidate_column_preference", "1")
+    private val CANDIDATE_COLUMN_PREFERENCE = Pair("candidate_column_preference", "2")
     private val CANDIDATE_COLUMN_LANDSCAPE_PREFERENCE =
-        Pair("candidate_column_landscape_preference", "1")
+        Pair("candidate_column_landscape_preference", "2")
 
     private val CANDIDATE_TAB_PREFERENCE = Pair("candidate_tab_visibility_preference", false)
 
@@ -723,7 +723,7 @@ object AppPreference {
 
     private val CANDIDATE_LETTER_SIZE = Pair("candidate_letter_size_preference", 14.0f)
 
-    private val CANDIDATE_VIEW_HEIGHT_DP = Pair("candidate_view_height_dp_preference", 60)
+    private val CANDIDATE_VIEW_HEIGHT_DP = Pair("candidate_view_height_dp_preference", 80)
     private val CANDIDATE_VIEW_EMPTY_HEIGHT_DP =
         Pair("candidate_view_empty_height_dp_preference", 60)
     private val CANDIDATE_VIEW_HEIGHT_PORTRAIT_COLUMN_1_DP =
@@ -1160,6 +1160,7 @@ object AppPreference {
                 migrateSumireKeymapGuideModesIfNeeded()
                 migrateGojuonKeyboardTypeIfNeeded(context)
                 migrateSumirePreferenceIfNeeded()
+                migrateSimejiStyleDefaultsIfNeeded()
                 removeRetiredFlickPreferences()
                 initialized = true
                 initialization.complete(Unit)
@@ -1169,6 +1170,21 @@ object AppPreference {
             } finally {
                 initializingThread = null
             }
+        }
+    }
+
+    private fun migrateSimejiStyleDefaultsIfNeeded() {
+        val migrationKey = "simeji_style_defaults_v1_migrated"
+        if (preferences.getBoolean(migrationKey, false)) return
+        preferences.edit { editor ->
+            editor.putInt(PREDICTION_MINIMUM_INPUT_LENGTH_PREFERENCE.first, 1)
+            editor.putString(CANDIDATE_COLUMN_PREFERENCE.first, "2")
+            editor.putString(CANDIDATE_COLUMN_LANDSCAPE_PREFERENCE.first, "2")
+            val currentHeight = preferences.getInt(CANDIDATE_VIEW_HEIGHT_DP.first, 60)
+            if (currentHeight < 80) {
+                editor.putInt(CANDIDATE_VIEW_HEIGHT_DP.first, 80)
+            }
+            editor.putBoolean(migrationKey, true)
         }
     }
 
