@@ -16,7 +16,7 @@ import com.kazumaproject.markdownhelperkeyboard.converter.candidate.Candidate
 import com.kazumaproject.markdownhelperkeyboard.ime_service.candidate.CandidateStripContent
 import com.kazumaproject.markdownhelperkeyboard.ime_service.candidate.QuickActionsState
 import com.kazumaproject.markdownhelperkeyboard.setting_activity.AppPreference
-import com.kazumaproject.markdownhelperkeyboard.setting_activity.ui.candidate_view_height_setting.SuggestionAdapter2
+import com.kazumaproject.markdownhelperkeyboard.ime_service.adapters.SuggestionAdapter
 import com.kazumaproject.markdownhelperkeyboard.short_cut.ShortcutType
 import org.junit.Assert.*
 import org.junit.Before
@@ -142,7 +142,7 @@ class CandidateReadingViewportTest {
 
     @Test fun previewAdapterReleaseRestoresItsWrappedAncestors() {
         val fixture = Fixture(wrapped = true)
-        val preview = SuggestionAdapter2()
+        val preview = SuggestionAdapter()
         try {
             fixture.recycler.adapter = preview
             preview.setShowCandidateYomiForLiveConversion(true)

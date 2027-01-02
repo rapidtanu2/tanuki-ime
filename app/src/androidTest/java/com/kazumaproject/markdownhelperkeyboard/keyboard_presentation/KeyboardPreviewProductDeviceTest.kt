@@ -322,7 +322,7 @@ class KeyboardPreviewProductDeviceTest {
                 }
                 await("Candidate settings did not display the actual trial result") {
                     val adapter = activity!!.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.candidate_height_setting_recyclerview)?.adapter
-                        as? com.kazumaproject.markdownhelperkeyboard.setting_activity.ui.candidate_view_height_setting.SuggestionAdapter2
+                        as? com.kazumaproject.markdownhelperkeyboard.ime_service.adapters.SuggestionAdapter
                     adapter?.suggestions == converted && descendants(activity!!.window.decorView).filterIsInstance<KeyboardPreviewView>()
                         .any { it.ready && it.nativeBody is com.kazumaproject.qwerty_keyboard.ui.QWERTYKeyboardView }
                 }

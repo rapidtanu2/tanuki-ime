@@ -12,7 +12,7 @@ import android.view.View
 import android.widget.TextView
 import android.widget.FrameLayout
 import com.kazumaproject.markdownhelperkeyboard.converter.candidate.Candidate
-import com.kazumaproject.markdownhelperkeyboard.setting_activity.ui.candidate_view_height_setting.SuggestionAdapter2
+import com.kazumaproject.markdownhelperkeyboard.ime_service.adapters.SuggestionAdapter
 import org.robolectric.Shadows.shadowOf
 import androidx.test.core.app.ApplicationProvider
 import com.kazumaproject.markdownhelperkeyboard.R
@@ -180,7 +180,7 @@ class CandidateReadingLayoutTest {
     }
 
     @Test fun previewBindingUsesTheSameLayoutAndOnlyAnnotatesTheFirstCandidate() {
-        val adapter = SuggestionAdapter2()
+        val adapter = SuggestionAdapter()
         adapter.suggestions = listOf(
             Candidate(string = "感じ", type = 1, length = 3u, score = 0, yomi = "かんじ"),
             Candidate(string = "漢字", type = 1, length = 3u, score = 0, yomi = "かんじ")
@@ -213,7 +213,7 @@ class CandidateReadingLayoutTest {
     @Test fun readingSizeRebindsIndependentlyInImePreviewAndSplitCandidates() {
         val candidate = Candidate(string = "漢字", type = 1, length = 3u, score = 0, yomi = "かんじ")
         val ime = SuggestionAdapter()
-        val preview = SuggestionAdapter2()
+        val preview = SuggestionAdapter()
         val split = SuggestionAdapter()
         ime.submitContent(com.kazumaproject.markdownhelperkeyboard.ime_service.candidate.CandidateStripContent.Candidates(listOf(candidate)))
         preview.suggestions = listOf(candidate)
@@ -245,10 +245,7 @@ class CandidateReadingLayoutTest {
             val reading = root.findViewById<TextView>(R.id.suggestion_item_yomi_text_view)
             val before = bounds(root, body)
             assertEquals(1f * context.resources.displayMetrics.scaledDensity, reading.textSize, .01f)
-            when (adapter) {
-                is SuggestionAdapter -> adapter.setCandidateYomiTextSize(2f)
-                is SuggestionAdapter2 -> adapter.setCandidateYomiTextSize(2f)
-            }
+            adapter.setCandidateYomiTextSize(2f)
             adapter.onBindViewHolder(holder, 0)
             layout(root, dp(160))
             assertEquals(2f * context.resources.displayMetrics.scaledDensity, reading.textSize, .01f)
@@ -391,7 +388,7 @@ class CandidateReadingLayoutTest {
         val candidate = Candidate("学校に行く", 1, 7u, 0, "がっこうにいく",
             conversionSegments = listOf(com.kazumaproject.markdownhelperkeyboard.converter.candidate.CandidateConversionSegment(0, 7, "学校に行く")))
         val ime = SuggestionAdapter()
-        val preview = SuggestionAdapter2()
+        val preview = SuggestionAdapter()
         val split = SuggestionAdapter()
         ime.setShowCandidateYomiForLiveConversion(true)
         preview.setShowCandidateYomiForLiveConversion(true)
@@ -418,17 +415,11 @@ class CandidateReadingLayoutTest {
             val reading = holder.itemView.findViewById<CandidateReadingTextView>(R.id.suggestion_item_yomi_text_view)
             assertEquals(2, reading.rubyAnnotations!!.size)
             assertEquals("がっこう い", reading.text.toString())
-            when (adapter) {
-                is SuggestionAdapter -> adapter.setCandidateYomiMode("whole")
-                is SuggestionAdapter2 -> adapter.setCandidateYomiMode("whole")
-            }
+            adapter.setCandidateYomiMode("whole")
             adapter.onBindViewHolder(holder, 0)
             assertNull(reading.rubyAnnotations)
             assertEquals("がっこうにいく", reading.text.toString())
-            when (adapter) {
-                is SuggestionAdapter -> adapter.setShowCandidateYomiForLiveConversion(false)
-                is SuggestionAdapter2 -> adapter.setShowCandidateYomiForLiveConversion(false)
-            }
+            adapter.setShowCandidateYomiForLiveConversion(false)
             adapter.onBindViewHolder(holder, 0)
             assertEquals(View.GONE, reading.visibility)
             assertNull(reading.rubyAnnotations)
