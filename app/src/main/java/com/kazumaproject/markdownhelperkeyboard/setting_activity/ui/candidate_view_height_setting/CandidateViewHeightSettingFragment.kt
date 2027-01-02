@@ -38,6 +38,7 @@ import com.kazumaproject.markdownhelperkeyboard.R
 import com.kazumaproject.markdownhelperkeyboard.databinding.FragmentCandidateViewHeightSettingBinding
 import com.kazumaproject.markdownhelperkeyboard.ime_service.CandidateStripPresentationPolicy
 import com.kazumaproject.markdownhelperkeyboard.ime_service.CandidateStripPresentationState
+import com.kazumaproject.markdownhelperkeyboard.ime_service.adapters.SuggestionAdapter
 import com.kazumaproject.markdownhelperkeyboard.ime_service.state.CandidateTab
 import com.kazumaproject.markdownhelperkeyboard.repository.KeyboardRepository
 import com.kazumaproject.markdownhelperkeyboard.setting_activity.AppPreference
@@ -50,7 +51,11 @@ import javax.inject.Inject
 import kotlin.math.roundToInt
 
 @AndroidEntryPoint
-class CandidateViewHeightSettingFragment : Fragment() {
+open class CandidateViewHeightSettingFragment : Fragment() {
+
+    protected open val isLandscape: Boolean = false
+    protected open val layoutResId: Int
+        get() = R.layout.fragment_candidate_view_height_setting
 
     @Inject
     lateinit var appPreference: AppPreference
@@ -61,7 +66,7 @@ class CandidateViewHeightSettingFragment : Fragment() {
     @Inject
     lateinit var sumireSpecialKeyRepository: SumireSpecialKeyRepository
 
-    private lateinit var suggestionAdapter: SuggestionAdapter2
+    private lateinit var suggestionAdapter: SuggestionAdapter
 
     private var _binding: FragmentCandidateViewHeightSettingBinding? = null
     private val binding get() = _binding!!
@@ -85,7 +90,7 @@ class CandidateViewHeightSettingFragment : Fragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        suggestionAdapter = SuggestionAdapter2()
+        suggestionAdapter = SuggestionAdapter()
     }
 
     override fun onCreateView(
@@ -93,8 +98,9 @@ class CandidateViewHeightSettingFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = FragmentCandidateViewHeightSettingBinding.inflate(inflater, container, false)
-        return binding.root
+        val root = inflater.inflate(layoutResId, container, false)
+        _binding = FragmentCandidateViewHeightSettingBinding.bind(root)
+        return root
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -102,7 +108,7 @@ class CandidateViewHeightSettingFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         appPreference.migrateCandidateHeightPerColumnPreferencesIfNeeded()
-        appPreference.syncActiveCandidateVisibleHeightToImePreference(isLandscape = false)
+        appPreference.syncActiveCandidateVisibleHeightToImePreference(isLandscape = isLandscape)
 
         setupMenu()
         setupAdapter()
@@ -180,7 +186,7 @@ class CandidateViewHeightSettingFragment : Fragment() {
                 R.id.action_candidate_default_height -> {
                     findNavController().navigate(
                         R.id.candidateHeightDefaultsFragment,
-                        bundleOf(CandidateHeightDefaultsFragment.ARG_IS_LANDSCAPE to false)
+                        bundleOf(CandidateHeightDefaultsFragment.ARG_IS_LANDSCAPE to isLandscape)
                     )
                     true
                 }
@@ -321,7 +327,7 @@ class CandidateViewHeightSettingFragment : Fragment() {
         binding.candidateColumnToggleGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked || isSyncingColumnControls) return@addOnButtonCheckedListener
             val column = columnForButtonId(checkedId) ?: return@addOnButtonCheckedListener
-            appPreference.setCandidateColumnAndSyncHeight(isLandscape = false, column = column)
+            appPreference.setCandidateColumnAndSyncHeight(isLandscape = isLandscape, column = column)
             setSuggestionView()
             syncColumnControls()
             applyHeightDp(selectedHeightDp(), persist = false)
@@ -330,8 +336,8 @@ class CandidateViewHeightSettingFragment : Fragment() {
     }
 
     private fun resetSettings() {
-        appPreference.resetCandidateHeightSettingsToUserDefaults(isLandscape = false)
-        appPreference.syncActiveCandidateVisibleHeightToImePreference(isLandscape = false)
+        appPreference.resetCandidateHeightSettingsToUserDefaults(isLandscape = isLandscape)
+        appPreference.syncActiveCandidateVisibleHeightToImePreference(isLandscape = isLandscape)
         appPreference.candidate_letter_size = defaultCandidateTextSize
         applyCandidateTextSize(defaultCandidateTextSize, persist = false)
         syncColumnControls()
@@ -355,7 +361,7 @@ class CandidateViewHeightSettingFragment : Fragment() {
     }
 
     private fun setSuggestionView() {
-        val columnNum = appPreference.getCandidateColumn(isLandscape = false)
+        val columnNum = appPreference.getCandidateColumn(isLandscape = isLandscape)
         clearItemDecorations(binding.candidateHeightSettingRecyclerview)
         when (columnNum) {
             "1" -> {
@@ -404,11 +410,15 @@ class CandidateViewHeightSettingFragment : Fragment() {
     private fun selectedHeightDp(): Int {
         return if (isCandidateListVisible) {
             appPreference.getCandidateVisibleHeightDp(
-                isLandscape = false,
-                column = appPreference.getCandidateColumn(isLandscape = false)
+                isLandscape = isLandscape,
+                column = appPreference.getCandidateColumn(isLandscape = isLandscape)
             )
         } else {
-            appPreference.candidate_view_empty_height_dp ?: 60
+            if (isLandscape) {
+                appPreference.candidate_view_empty_height_dp_landscape ?: 60
+            } else {
+                appPreference.candidate_view_empty_height_dp ?: 60
+            }
         }
     }
 
@@ -416,11 +426,13 @@ class CandidateViewHeightSettingFragment : Fragment() {
         val clamped = heightDp.coerceIn(minHeightDp, maxHeightDp)
         if (isCandidateListVisible) {
             appPreference.setCandidateVisibleHeightDp(
-                isLandscape = false,
-                column = appPreference.getCandidateColumn(isLandscape = false),
+                isLandscape = isLandscape,
+                column = appPreference.getCandidateColumn(isLandscape = isLandscape),
                 heightDp = clamped
             )
-            appPreference.syncActiveCandidateVisibleHeightToImePreference(isLandscape = false)
+            appPreference.syncActiveCandidateVisibleHeightToImePreference(isLandscape = isLandscape)
+        } else if (isLandscape) {
+            appPreference.candidate_view_empty_height_dp_landscape = clamped
         } else {
             appPreference.candidate_view_empty_height_dp = clamped
         }
@@ -636,7 +648,7 @@ class CandidateViewHeightSettingFragment : Fragment() {
         binding.inspectorSummaryText.text = getString(
             R.string.candidate_height_sheet_summary_format,
             previewMode,
-            appPreference.getCandidateColumn(isLandscape = false),
+            appPreference.getCandidateColumn(isLandscape = isLandscape),
             clampedHeight.toString()
         )
         binding.candidateHeightValueText.text = getString(
@@ -708,7 +720,8 @@ class CandidateViewHeightSettingFragment : Fragment() {
         saveSelectedHeightDp(finalHeightDp)
 
         Timber.d(
-            "saveHeightPreference portrait (%s): %d dp",
+            "saveHeightPreference %s (%s): %d dp",
+            if (isLandscape) "landscape" else "portrait",
             if (isCandidateListVisible) "with candidates" else "empty",
             finalHeightDp
         )
@@ -720,7 +733,7 @@ class CandidateViewHeightSettingFragment : Fragment() {
         isSyncingColumnControls = true
         try {
             binding.candidateColumnToggleGroup.check(
-                when (appPreference.getCandidateColumn(isLandscape = false)) {
+                when (appPreference.getCandidateColumn(isLandscape = isLandscape)) {
                     "2" -> R.id.candidate_column_two_button
                     "3" -> R.id.candidate_column_three_button
                     else -> R.id.candidate_column_one_button
@@ -772,7 +785,7 @@ class CandidateViewHeightSettingFragment : Fragment() {
             }
         }
         suggestionAdapter.setShortcutItems(previewShortcutItems())
-        suggestionAdapter.setIntegratedShortcutVisibility(presentation.showIntegratedShortcutItems)
+        suggestionAdapter.setIntegratedShortcutItemsVisibility(presentation.showIntegratedShortcutItems)
     }
 
     private data class CandidateHeightPreviewPresentation(
@@ -875,7 +888,7 @@ class CandidateViewHeightSettingFragment : Fragment() {
                 qwerty = binding.candidateHeightSettingQwertyPreview,
                 flick = binding.candidateHeightSettingFlickPreview
             ),
-            isLandscape = false,
+            isLandscape = isLandscape,
             onPreviewLayoutChanged = ::applyCurrentDimensions
         )
     }

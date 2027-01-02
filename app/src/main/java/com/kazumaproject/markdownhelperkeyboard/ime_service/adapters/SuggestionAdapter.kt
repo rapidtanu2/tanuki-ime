@@ -1496,6 +1496,21 @@ class SuggestionAdapter internal constructor(
         }
     }
 
+    fun isFullSpanItem(position: Int): Boolean {
+        return when (getItemViewType(position)) {
+            VIEW_TYPE_EMPTY,
+            VIEW_TYPE_CLIPBOARD_PREVIEW,
+            VIEW_TYPE_SHORTCUT_ENTRY,
+            VIEW_TYPE_CUSTOM_LAYOUT_PICKER,
+            VIEW_TYPE_SHORTCUT,
+            VIEW_TYPE_INLINE_TOGGLE,
+            VIEW_TYPE_INLINE_SUGGESTION,
+            VIEW_TYPE_ZERO_QUERY_TOGGLE -> true
+
+            else -> false
+        }
+    }
+
     override fun getItemCount(): Int {
         return displayItems.size
     }
