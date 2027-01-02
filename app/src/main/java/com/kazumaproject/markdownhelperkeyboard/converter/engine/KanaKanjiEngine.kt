@@ -1807,6 +1807,222 @@ class KanaKanjiEngine {
     }
 
 
+    private data class SymbolEmojiCandidates(
+        val emojiList: List<Candidate>,
+        val emoticonList: List<Candidate>,
+        val symbolList: List<Candidate>,
+    )
+
+    private suspend fun resolveSymbolEmojiCandidates(
+        input: String,
+        predictionConfig: PredictionConfig,
+    ): SymbolEmojiCandidates {
+        val emojiCommonPrefixDeferred = deferredPredictionEmojiSymbols(
+            input = input,
+            yomiTrie = emojiYomiTrie,
+            succinctBitVector = emojiSuccinctBitVectorLBSYomi,
+            predictionConfig = predictionConfig,
+            enabled = predictionConfig.showEmojiCandidates,
+        )
+
+        val emoticonCommonPrefixDeferred = deferredPredictionEmojiSymbols(
+            input = input,
+            yomiTrie = emoticonYomiTrie,
+            succinctBitVector = emoticonSuccinctBitVectorLBSYomi,
+            predictionConfig = predictionConfig,
+            enabled = predictionConfig.showEmoticonCandidates,
+        )
+
+        val symbolCommonPrefixDeferred = deferredPredictionEmojiSymbols(
+            input = input,
+            yomiTrie = symbolYomiTrie,
+            succinctBitVector = symbolSuccinctBitVectorLBSYomi,
+            predictionConfig = predictionConfig,
+            enabled = predictionConfig.showSymbolCandidates,
+        )
+
+        val emojiListDeferred = deferredFromDictionarySymbols(
+            input = input,
+            commonPrefixListString = emojiCommonPrefixDeferred,
+            yomiTrie = emojiYomiTrie,
+            tokenArray = emojiTokenArray,
+            tangoTrie = emojiTangoTrie,
+            succinctBitVectorLBSYomi = emojiSuccinctBitVectorLBSYomi,
+            succinctBitVectorIsLeafYomi = emojiSuccinctBitVectorIsLeafYomi,
+            succinctBitVectorTokenArray = emojiSuccinctBitVectorTokenArray,
+            succinctBitVectorTangoLBS = emojiSuccinctBitVectorTangoLBS,
+            type = 11,
+            predictionConfig = predictionConfig,
+        )
+
+        val emoticonListDeferred = deferredFromDictionarySymbols(
+            input = input,
+            commonPrefixListString = emoticonCommonPrefixDeferred,
+            yomiTrie = emoticonYomiTrie,
+            tokenArray = emoticonTokenArray,
+            tangoTrie = emoticonTangoTrie,
+            succinctBitVectorLBSYomi = emoticonSuccinctBitVectorLBSYomi,
+            succinctBitVectorIsLeafYomi = emoticonSuccinctBitVectorIsLeafYomi,
+            succinctBitVectorTokenArray = emoticonSuccinctBitVectorTokenArray,
+            succinctBitVectorTangoLBS = emoticonSuccinctBitVectorTangoLBS,
+            type = 12,
+            predictionConfig = predictionConfig,
+        )
+
+        val symbolListDeferred = deferredFromDictionarySymbols(
+            input = input,
+            commonPrefixListString = symbolCommonPrefixDeferred,
+            yomiTrie = symbolYomiTrie,
+            tokenArray = symbolTokenArray,
+            tangoTrie = symbolTangoTrie,
+            succinctBitVectorLBSYomi = symbolSuccinctBitVectorLBSYomi,
+            succinctBitVectorIsLeafYomi = symbolSuccinctBitVectorIsLeafYomi,
+            succinctBitVectorTokenArray = symbolSuccinctBitVectorTokenArray,
+            succinctBitVectorTangoLBS = symbolSuccinctBitVectorTangoLBS,
+            type = 13,
+            predictionConfig = predictionConfig,
+        )
+        return SymbolEmojiCandidates(emojiListDeferred, emoticonListDeferred, symbolListDeferred)
+    }
+
+    private suspend fun resolveSingleKanjiCandidates(input: String): List<Candidate> {
+        val singleKanjiListDeferred = deferredFromDictionarySingleKanji(
+            input = input,
+            yomiTrie = singleKanjiYomiTrie,
+            tokenArray = singleKanjiTokenArray,
+            tangoTrie = singleKanjiTangoTrie,
+            succinctBitVectorLBSYomi = singleKanjiSuccinctBitVectorLBSYomi,
+            succinctBitVectorIsLeafYomi = singleKanjiSuccinctBitVectorIsLeafYomi,
+            succinctBitVectorTokenArray = singleKanjiSuccinctBitVectorTokenArray,
+            succinctBitVectorTangoLBS = singleKanjiSuccinctBitVectorTangoLBS,
+            type = 7
+        )
+        return singleKanjiListDeferred
+    }
+
+    private suspend fun resolveHalfWidthSymbolCandidates(
+        input: String,
+        predictionConfig: PredictionConfig,
+    ): List<Candidate> {
+        val symbolCommonPrefixDeferredHalfWidth =
+            if (predictionConfig.showSymbolCandidates && input.all { !it.isLetterOrDigit() && !it.isWhitespace() }) listOf(input.convertFullWidthToHalfWidth())
+            else emptyList()
+
+        val symbolHalfWidthListDeferred =
+            if (symbolCommonPrefixDeferredHalfWidth.isEmpty()) emptyList() else deferredFromDictionary(
+                commonPrefixListString = symbolCommonPrefixDeferredHalfWidth,
+                yomiTrie = symbolYomiTrie,
+                tokenArray = symbolTokenArray,
+                tangoTrie = symbolTangoTrie,
+                succinctBitVectorLBSYomi = symbolSuccinctBitVectorLBSYomi,
+                succinctBitVectorIsLeafYomi = symbolSuccinctBitVectorIsLeafYomi,
+                succinctBitVectorTokenArray = symbolSuccinctBitVectorTokenArray,
+                succinctBitVectorTangoLBS = symbolSuccinctBitVectorTangoLBS,
+                type = 21
+            )
+        return symbolHalfWidthListDeferred
+    }
+
+    private suspend fun resolveReadingCorrectionCandidates(
+        input: String,
+        predictionConfig: PredictionConfig,
+    ): List<Candidate> {
+        val readingCorrectionCommonPrefixDeferred = if (readingCorrectionDictionaryEnabled && predictionConfig.japanesePredictionEnabled && predictionConfig.readingCorrectionEnabled) {
+            deferredPrediction(
+                input = input,
+                yomiTrie = readingCorrectionYomiTrie,
+                succinctBitVector = readingCorrectionSuccinctBitVectorLBSYomi,
+                predictionConfig = predictionConfig,
+            )
+        } else {
+            emptyList()
+        }
+        return readingCorrectionCommonPrefixDeferred.flatMap { yomi ->
+            val termId = readingCorrectionYomiTrie.getTermIdShortArray(
+                readingCorrectionYomiTrie.getNodeIndex(
+                    yomi, readingCorrectionSuccinctBitVectorLBSYomi
+                ), readingCorrectionSuccinctBitVectorIsLeafYomi
+            )
+            readingCorrectionTokenArray.getListDictionaryByYomiTermIdShortArray(
+                termId, readingCorrectionSuccinctBitVectorTokenArray
+            ).map {
+                Candidate(
+                    string = when (it.nodeId) {
+                        -2 -> yomi
+                        -1 -> yomi.hiraToKata()
+                        else -> readingCorrectionTangoTrie.getLetterShortArray(
+                            it.nodeId, readingCorrectionSuccinctBitVectorTangoLBS
+                        )
+                    },
+                    type = 15,
+                    length = yomi.length.toUByte(),
+                    score = if (yomi.length == input.length) {
+                        it.wordCost.toInt() + 4000
+                    } else {
+                        it.wordCost.toInt() + predictionConfig.completionPenalty(
+                            input.length,
+                            yomi.length,
+                            penaltyPerCharacter = 8_000,
+                            longInputFlatPenalty = null,
+                        )
+                    },
+                    leftId = readingCorrectionTokenArray.leftIds[it.posTableIndex.toInt()],
+                    rightId = readingCorrectionTokenArray.rightIds[it.posTableIndex.toInt()]
+                )
+            }
+        }
+    }
+
+    private suspend fun resolveKotowazaCandidates(
+        input: String,
+        predictionConfig: PredictionConfig,
+    ): List<Candidate> {
+        val kotowazaCommonPrefixDeferred = if (kotowazaDictionaryEnabled && predictionConfig.japanesePredictionEnabled && predictionConfig.proverbEnabled) {
+            deferredPrediction(
+                input = input,
+                yomiTrie = kotowazaYomiTrie,
+                succinctBitVector = kotowazaSuccinctBitVectorLBSYomi,
+                predictionConfig = predictionConfig,
+            )
+        } else {
+            emptyList()
+        }
+        return kotowazaCommonPrefixDeferred.flatMap { yomi ->
+            val termId = kotowazaYomiTrie.getTermIdShortArray(
+                kotowazaYomiTrie.getNodeIndex(
+                    yomi, kotowazaSuccinctBitVectorLBSYomi
+                ), kotowazaSuccinctBitVectorIsLeafYomi
+            )
+            kotowazaTokenArray.getListDictionaryByYomiTermIdShortArray(
+                termId, kotowazaSuccinctBitVectorTokenArray
+            ).map {
+                Candidate(
+                    string = when (it.nodeId) {
+                        -2 -> yomi
+                        -1 -> yomi.hiraToKata()
+                        else -> kotowazaTangoTrie.getLetterShortArray(
+                            it.nodeId, kotowazaSuccinctBitVectorTangoLBS
+                        )
+                    },
+                    type = 16,
+                    length = yomi.length.toUByte(),
+                    score = if (yomi.length == input.length) {
+                        it.wordCost.toInt()
+                    } else {
+                        it.wordCost.toInt() + predictionConfig.completionPenalty(
+                            input.length,
+                            yomi.length,
+                            penaltyPerCharacter = 8_000,
+                            longInputFlatPenalty = null,
+                        )
+                    },
+                    leftId = kotowazaTokenArray.leftIds[it.posTableIndex.toInt()],
+                    rightId = kotowazaTokenArray.rightIds[it.posTableIndex.toInt()]
+                )
+            }
+        }
+    }
+
     suspend fun getCandidatesOriginal(
         input: String,
         n: Int,
@@ -2154,87 +2370,13 @@ class KanaKanjiEngine {
             kanaFormCandidate(input, halfWidth = true, fallbackType = 3, score = 6000)
         )
 
-        val emojiCommonPrefixDeferred = deferredPredictionEmojiSymbols(
-            input = input,
-            yomiTrie = emojiYomiTrie,
-            succinctBitVector = emojiSuccinctBitVectorLBSYomi,
-            predictionConfig = predictionConfig,
-            enabled = predictionConfig.showEmojiCandidates,
-        )
-
-        val emoticonCommonPrefixDeferred = deferredPredictionEmojiSymbols(
-            input = input,
-            yomiTrie = emoticonYomiTrie,
-            succinctBitVector = emoticonSuccinctBitVectorLBSYomi,
-            predictionConfig = predictionConfig,
-            enabled = predictionConfig.showEmoticonCandidates,
-        )
-
-        val symbolCommonPrefixDeferred = deferredPredictionEmojiSymbols(
-            input = input,
-            yomiTrie = symbolYomiTrie,
-            succinctBitVector = symbolSuccinctBitVectorLBSYomi,
-            predictionConfig = predictionConfig,
-            enabled = predictionConfig.showSymbolCandidates,
-        )
-
-        val emojiListDeferred = deferredFromDictionarySymbols(
-            input = input,
-            commonPrefixListString = emojiCommonPrefixDeferred,
-            yomiTrie = emojiYomiTrie,
-            tokenArray = emojiTokenArray,
-            tangoTrie = emojiTangoTrie,
-            succinctBitVectorLBSYomi = emojiSuccinctBitVectorLBSYomi,
-            succinctBitVectorIsLeafYomi = emojiSuccinctBitVectorIsLeafYomi,
-            succinctBitVectorTokenArray = emojiSuccinctBitVectorTokenArray,
-            succinctBitVectorTangoLBS = emojiSuccinctBitVectorTangoLBS,
-            type = 11,
-            predictionConfig = predictionConfig,
-        )
-
-        val emoticonListDeferred = deferredFromDictionarySymbols(
-            input = input,
-            commonPrefixListString = emoticonCommonPrefixDeferred,
-            yomiTrie = emoticonYomiTrie,
-            tokenArray = emoticonTokenArray,
-            tangoTrie = emoticonTangoTrie,
-            succinctBitVectorLBSYomi = emoticonSuccinctBitVectorLBSYomi,
-            succinctBitVectorIsLeafYomi = emoticonSuccinctBitVectorIsLeafYomi,
-            succinctBitVectorTokenArray = emoticonSuccinctBitVectorTokenArray,
-            succinctBitVectorTangoLBS = emoticonSuccinctBitVectorTangoLBS,
-            type = 12,
-            predictionConfig = predictionConfig,
-        )
-
-        val symbolListDeferred = deferredFromDictionarySymbols(
-            input = input,
-            commonPrefixListString = symbolCommonPrefixDeferred,
-            yomiTrie = symbolYomiTrie,
-            tokenArray = symbolTokenArray,
-            tangoTrie = symbolTangoTrie,
-            succinctBitVectorLBSYomi = symbolSuccinctBitVectorLBSYomi,
-            succinctBitVectorIsLeafYomi = symbolSuccinctBitVectorIsLeafYomi,
-            succinctBitVectorTokenArray = symbolSuccinctBitVectorTokenArray,
-            succinctBitVectorTangoLBS = symbolSuccinctBitVectorTangoLBS,
-            type = 13,
-            predictionConfig = predictionConfig,
-        )
+        val (emojiListDeferred, emoticonListDeferred, symbolListDeferred) = resolveSymbolEmojiCandidates(input, predictionConfig)
 
         if (Timber.treeCount > 0) {
             Timber.d("Candidate Symbols: ${symbolListDeferred.map { it.string }}")
         }
 
-        val singleKanjiListDeferred = deferredFromDictionarySingleKanji(
-            input = input,
-            yomiTrie = singleKanjiYomiTrie,
-            tokenArray = singleKanjiTokenArray,
-            tangoTrie = singleKanjiTangoTrie,
-            succinctBitVectorLBSYomi = singleKanjiSuccinctBitVectorLBSYomi,
-            succinctBitVectorIsLeafYomi = singleKanjiSuccinctBitVectorIsLeafYomi,
-            succinctBitVectorTokenArray = singleKanjiSuccinctBitVectorTokenArray,
-            succinctBitVectorTangoLBS = singleKanjiSuccinctBitVectorTangoLBS,
-            type = 7
-        )
+        val singleKanjiListDeferred = resolveSingleKanjiCandidates(input)
 
         val symbolCommonPrefixDeferredHalfWidth =
             if (predictionConfig.showSymbolCandidates && input.all { !it.isLetterOrDigit() && !it.isWhitespace() }) listOf(input.convertFullWidthToHalfWidth())
@@ -2329,27 +2471,8 @@ class KanaKanjiEngine {
             ).asReversed()
         }
 
-        val readingCorrectionCommonPrefixDeferred = if (readingCorrectionDictionaryEnabled && predictionConfig.japanesePredictionEnabled && predictionConfig.readingCorrectionEnabled) {
-            deferredPrediction(
-                input = input,
-                yomiTrie = readingCorrectionYomiTrie,
-                succinctBitVector = readingCorrectionSuccinctBitVectorLBSYomi,
-                predictionConfig = predictionConfig,
-            )
-        } else {
-            emptyList()
-        }
-
-        val kotowazaCommonPrefixDeferred = if (kotowazaDictionaryEnabled && predictionConfig.japanesePredictionEnabled && predictionConfig.proverbEnabled) {
-            deferredPrediction(
-                input = input,
-                yomiTrie = kotowazaYomiTrie,
-                succinctBitVector = kotowazaSuccinctBitVectorLBSYomi,
-                predictionConfig = predictionConfig,
-            )
-        } else {
-            emptyList()
-        }
+        val readingCorrectionListDeferred = resolveReadingCorrectionCandidates(input, predictionConfig)
+        val kotowazaListDeferred = resolveKotowazaCandidates(input, predictionConfig)
 
         conversionContext.ensureActive()
         val predictiveSearchResult: List<Candidate> =
@@ -2360,76 +2483,6 @@ class KanaKanjiEngine {
             yomiPartOfDeferred = yomiPartOfDeferred,
         )
 
-        val readingCorrectionListDeferred: List<Candidate> =
-            readingCorrectionCommonPrefixDeferred.flatMap { yomi ->
-                val termId = readingCorrectionYomiTrie.getTermIdShortArray(
-                    readingCorrectionYomiTrie.getNodeIndex(
-                        yomi, readingCorrectionSuccinctBitVectorLBSYomi
-                    ), readingCorrectionSuccinctBitVectorIsLeafYomi
-                )
-                readingCorrectionTokenArray.getListDictionaryByYomiTermIdShortArray(
-                    termId, readingCorrectionSuccinctBitVectorTokenArray
-                ).map {
-                    Candidate(
-                        string = when (it.nodeId) {
-                            -2 -> yomi
-                            -1 -> yomi.hiraToKata()
-                            else -> readingCorrectionTangoTrie.getLetterShortArray(
-                                it.nodeId, readingCorrectionSuccinctBitVectorTangoLBS
-                            )
-                        },
-                        type = 15,
-                        length = yomi.length.toUByte(),
-                        score = if (yomi.length == input.length) {
-                            it.wordCost.toInt() + 4000
-                        } else {
-                            it.wordCost.toInt() + predictionConfig.completionPenalty(
-                                input.length,
-                                yomi.length,
-                                penaltyPerCharacter = 8_000,
-                                longInputFlatPenalty = null,
-                            )
-                        },
-                        leftId = readingCorrectionTokenArray.leftIds[it.posTableIndex.toInt()],
-                        rightId = readingCorrectionTokenArray.rightIds[it.posTableIndex.toInt()]
-                    )
-                }
-            }
-
-        val kotowazaListDeferred: List<Candidate> = kotowazaCommonPrefixDeferred.flatMap { yomi ->
-            val termId = kotowazaYomiTrie.getTermIdShortArray(
-                kotowazaYomiTrie.getNodeIndex(
-                    yomi, kotowazaSuccinctBitVectorLBSYomi
-                ), kotowazaSuccinctBitVectorIsLeafYomi
-            )
-            kotowazaTokenArray.getListDictionaryByYomiTermIdShortArray(
-                termId, kotowazaSuccinctBitVectorTokenArray
-            ).map {
-                Candidate(
-                    string = when (it.nodeId) {
-                        -2 -> yomi
-                        -1 -> yomi.hiraToKata()
-                        else -> kotowazaTangoTrie.getLetterShortArray(
-                            it.nodeId, kotowazaSuccinctBitVectorTangoLBS
-                        )
-                    },
-                    type = 16,
-                    length = yomi.length.toUByte(),
-                    score = if (yomi.length == input.length) {
-                        it.wordCost.toInt()
-                    } else {
-                            it.wordCost.toInt() + predictionConfig.completionPenalty(
-                                input.length,
-                                yomi.length,
-                                penaltyPerCharacter = 8_000,
-                                longInputFlatPenalty = null,
-                            )
-                    },
-                    leftId = kotowazaTokenArray.leftIds[it.posTableIndex.toInt()],
-                    rightId = kotowazaTokenArray.rightIds[it.posTableIndex.toInt()]
-                )
-            }
-        }
 
         val listOfDictionaryToday: List<Candidate> = createTemporalDictionaryCandidates(input)
 
@@ -2830,87 +2883,13 @@ class KanaKanjiEngine {
             kanaFormCandidate(input, halfWidth = true, fallbackType = 3, score = 6000)
         )
 
-        val emojiCommonPrefixDeferred = deferredPredictionEmojiSymbols(
-            input = input,
-            yomiTrie = emojiYomiTrie,
-            succinctBitVector = emojiSuccinctBitVectorLBSYomi,
-            predictionConfig = predictionConfig,
-            enabled = predictionConfig.showEmojiCandidates,
-        )
-
-        val emoticonCommonPrefixDeferred = deferredPredictionEmojiSymbols(
-            input = input,
-            yomiTrie = emoticonYomiTrie,
-            succinctBitVector = emoticonSuccinctBitVectorLBSYomi,
-            predictionConfig = predictionConfig,
-            enabled = predictionConfig.showEmoticonCandidates,
-        )
-
-        val symbolCommonPrefixDeferred = deferredPredictionEmojiSymbols(
-            input = input,
-            yomiTrie = symbolYomiTrie,
-            succinctBitVector = symbolSuccinctBitVectorLBSYomi,
-            predictionConfig = predictionConfig,
-            enabled = predictionConfig.showSymbolCandidates,
-        )
-
-        val emojiListDeferred = deferredFromDictionarySymbols(
-            input = input,
-            commonPrefixListString = emojiCommonPrefixDeferred,
-            yomiTrie = emojiYomiTrie,
-            tokenArray = emojiTokenArray,
-            tangoTrie = emojiTangoTrie,
-            succinctBitVectorLBSYomi = emojiSuccinctBitVectorLBSYomi,
-            succinctBitVectorIsLeafYomi = emojiSuccinctBitVectorIsLeafYomi,
-            succinctBitVectorTokenArray = emojiSuccinctBitVectorTokenArray,
-            succinctBitVectorTangoLBS = emojiSuccinctBitVectorTangoLBS,
-            type = 11,
-            predictionConfig = predictionConfig,
-        )
-
-        val emoticonListDeferred = deferredFromDictionarySymbols(
-            input = input,
-            commonPrefixListString = emoticonCommonPrefixDeferred,
-            yomiTrie = emoticonYomiTrie,
-            tokenArray = emoticonTokenArray,
-            tangoTrie = emoticonTangoTrie,
-            succinctBitVectorLBSYomi = emoticonSuccinctBitVectorLBSYomi,
-            succinctBitVectorIsLeafYomi = emoticonSuccinctBitVectorIsLeafYomi,
-            succinctBitVectorTokenArray = emoticonSuccinctBitVectorTokenArray,
-            succinctBitVectorTangoLBS = emoticonSuccinctBitVectorTangoLBS,
-            type = 12,
-            predictionConfig = predictionConfig,
-        )
-
-        val symbolListDeferred = deferredFromDictionarySymbols(
-            input = input,
-            commonPrefixListString = symbolCommonPrefixDeferred,
-            yomiTrie = symbolYomiTrie,
-            tokenArray = symbolTokenArray,
-            tangoTrie = symbolTangoTrie,
-            succinctBitVectorLBSYomi = symbolSuccinctBitVectorLBSYomi,
-            succinctBitVectorIsLeafYomi = symbolSuccinctBitVectorIsLeafYomi,
-            succinctBitVectorTokenArray = symbolSuccinctBitVectorTokenArray,
-            succinctBitVectorTangoLBS = symbolSuccinctBitVectorTangoLBS,
-            type = 13,
-            predictionConfig = predictionConfig,
-        )
+        val (emojiListDeferred, emoticonListDeferred, symbolListDeferred) = resolveSymbolEmojiCandidates(input, predictionConfig)
 
         if (Timber.treeCount > 0) {
             Timber.d("Candidate Symbols: ${symbolListDeferred.map { it.string }}")
         }
 
-        val singleKanjiListDeferred = deferredFromDictionarySingleKanji(
-            input = input,
-            yomiTrie = singleKanjiYomiTrie,
-            tokenArray = singleKanjiTokenArray,
-            tangoTrie = singleKanjiTangoTrie,
-            succinctBitVectorLBSYomi = singleKanjiSuccinctBitVectorLBSYomi,
-            succinctBitVectorIsLeafYomi = singleKanjiSuccinctBitVectorIsLeafYomi,
-            succinctBitVectorTokenArray = singleKanjiSuccinctBitVectorTokenArray,
-            succinctBitVectorTangoLBS = singleKanjiSuccinctBitVectorTangoLBS,
-            type = 7
-        )
+        val singleKanjiListDeferred = resolveSingleKanjiCandidates(input)
 
         val symbolCommonPrefixDeferredHalfWidth =
             if (predictionConfig.showSymbolCandidates && input.all { !it.isLetterOrDigit() && !it.isWhitespace() }) listOf(input.convertFullWidthToHalfWidth())
@@ -2986,27 +2965,8 @@ class KanaKanjiEngine {
             ).asReversed()
         }
 
-        val readingCorrectionCommonPrefixDeferred = if (readingCorrectionDictionaryEnabled && predictionConfig.japanesePredictionEnabled && predictionConfig.readingCorrectionEnabled) {
-            deferredPrediction(
-                input = input,
-                yomiTrie = readingCorrectionYomiTrie,
-                succinctBitVector = readingCorrectionSuccinctBitVectorLBSYomi,
-                predictionConfig = predictionConfig,
-            )
-        } else {
-            emptyList()
-        }
-
-        val kotowazaCommonPrefixDeferred = if (kotowazaDictionaryEnabled && predictionConfig.japanesePredictionEnabled && predictionConfig.proverbEnabled) {
-            deferredPrediction(
-                input = input,
-                yomiTrie = kotowazaYomiTrie,
-                succinctBitVector = kotowazaSuccinctBitVectorLBSYomi,
-                predictionConfig = predictionConfig,
-            )
-        } else {
-            emptyList()
-        }
+        val readingCorrectionListDeferred = resolveReadingCorrectionCandidates(input, predictionConfig)
+        val kotowazaListDeferred = resolveKotowazaCandidates(input, predictionConfig)
 
         conversionContext.ensureActive()
         val predictiveSearchResult: List<Candidate> =
@@ -3017,76 +2977,6 @@ class KanaKanjiEngine {
             yomiPartOfDeferred = yomiPartOfDeferred,
         )
 
-        val readingCorrectionListDeferred: List<Candidate> =
-            readingCorrectionCommonPrefixDeferred.flatMap { yomi ->
-                val termId = readingCorrectionYomiTrie.getTermIdShortArray(
-                    readingCorrectionYomiTrie.getNodeIndex(
-                        yomi, readingCorrectionSuccinctBitVectorLBSYomi
-                    ), readingCorrectionSuccinctBitVectorIsLeafYomi
-                )
-                readingCorrectionTokenArray.getListDictionaryByYomiTermIdShortArray(
-                    termId, readingCorrectionSuccinctBitVectorTokenArray
-                ).map {
-                    Candidate(
-                        string = when (it.nodeId) {
-                            -2 -> yomi
-                            -1 -> yomi.hiraToKata()
-                            else -> readingCorrectionTangoTrie.getLetterShortArray(
-                                it.nodeId, readingCorrectionSuccinctBitVectorTangoLBS
-                            )
-                        },
-                        type = 15,
-                        length = yomi.length.toUByte(),
-                        score = if (yomi.length == input.length) {
-                            it.wordCost.toInt() + 4000
-                        } else {
-                            it.wordCost.toInt() + predictionConfig.completionPenalty(
-                                input.length,
-                                yomi.length,
-                                penaltyPerCharacter = 8_000,
-                                longInputFlatPenalty = null,
-                            )
-                        },
-                        leftId = readingCorrectionTokenArray.leftIds[it.posTableIndex.toInt()],
-                        rightId = readingCorrectionTokenArray.rightIds[it.posTableIndex.toInt()]
-                    )
-                }
-            }
-
-        val kotowazaListDeferred: List<Candidate> = kotowazaCommonPrefixDeferred.flatMap { yomi ->
-            val termId = kotowazaYomiTrie.getTermIdShortArray(
-                kotowazaYomiTrie.getNodeIndex(
-                    yomi, kotowazaSuccinctBitVectorLBSYomi
-                ), kotowazaSuccinctBitVectorIsLeafYomi
-            )
-            kotowazaTokenArray.getListDictionaryByYomiTermIdShortArray(
-                termId, kotowazaSuccinctBitVectorTokenArray
-            ).map {
-                Candidate(
-                    string = when (it.nodeId) {
-                        -2 -> yomi
-                        -1 -> yomi.hiraToKata()
-                        else -> kotowazaTangoTrie.getLetterShortArray(
-                            it.nodeId, kotowazaSuccinctBitVectorTangoLBS
-                        )
-                    },
-                    type = 16,
-                    length = yomi.length.toUByte(),
-                    score = if (yomi.length == input.length) {
-                        it.wordCost.toInt()
-                    } else {
-                            it.wordCost.toInt() + predictionConfig.completionPenalty(
-                                input.length,
-                                yomi.length,
-                                penaltyPerCharacter = 8_000,
-                                longInputFlatPenalty = null,
-                            )
-                    },
-                    leftId = kotowazaTokenArray.leftIds[it.posTableIndex.toInt()],
-                    rightId = kotowazaTokenArray.rightIds[it.posTableIndex.toInt()]
-                )
-            }
-        }
 
         val listOfDictionaryToday: List<Candidate> = createTemporalDictionaryCandidates(input)
 
@@ -3494,100 +3384,11 @@ class KanaKanjiEngine {
             kanaFormCandidate(input, halfWidth = true, fallbackType = 3, score = 6000)
         )
 
-        val emojiCommonPrefixDeferred = deferredPredictionEmojiSymbols(
-            input = input,
-            yomiTrie = emojiYomiTrie,
-            succinctBitVector = emojiSuccinctBitVectorLBSYomi,
-            predictionConfig = predictionConfig,
-            enabled = predictionConfig.showEmojiCandidates,
-        )
+        val (emojiListDeferred, emoticonListDeferred, symbolListDeferred) = resolveSymbolEmojiCandidates(input, predictionConfig)
 
-        val emoticonCommonPrefixDeferred = deferredPredictionEmojiSymbols(
-            input = input,
-            yomiTrie = emoticonYomiTrie,
-            succinctBitVector = emoticonSuccinctBitVectorLBSYomi,
-            predictionConfig = predictionConfig,
-            enabled = predictionConfig.showEmoticonCandidates,
-        )
+        val singleKanjiListDeferred = resolveSingleKanjiCandidates(input)
 
-        val symbolCommonPrefixDeferred = deferredPredictionEmojiSymbols(
-            input = input,
-            yomiTrie = symbolYomiTrie,
-            succinctBitVector = symbolSuccinctBitVectorLBSYomi,
-            predictionConfig = predictionConfig,
-            enabled = predictionConfig.showSymbolCandidates,
-        )
-
-        val emojiListDeferred = deferredFromDictionarySymbols(
-            input = input,
-            commonPrefixListString = emojiCommonPrefixDeferred,
-            yomiTrie = emojiYomiTrie,
-            tokenArray = emojiTokenArray,
-            tangoTrie = emojiTangoTrie,
-            succinctBitVectorLBSYomi = emojiSuccinctBitVectorLBSYomi,
-            succinctBitVectorIsLeafYomi = emojiSuccinctBitVectorIsLeafYomi,
-            succinctBitVectorTokenArray = emojiSuccinctBitVectorTokenArray,
-            succinctBitVectorTangoLBS = emojiSuccinctBitVectorTangoLBS,
-            type = 11,
-            predictionConfig = predictionConfig,
-        )
-
-        val emoticonListDeferred = deferredFromDictionarySymbols(
-            input = input,
-            commonPrefixListString = emoticonCommonPrefixDeferred,
-            yomiTrie = emoticonYomiTrie,
-            tokenArray = emoticonTokenArray,
-            tangoTrie = emoticonTangoTrie,
-            succinctBitVectorLBSYomi = emoticonSuccinctBitVectorLBSYomi,
-            succinctBitVectorIsLeafYomi = emoticonSuccinctBitVectorIsLeafYomi,
-            succinctBitVectorTokenArray = emoticonSuccinctBitVectorTokenArray,
-            succinctBitVectorTangoLBS = emoticonSuccinctBitVectorTangoLBS,
-            type = 12,
-            predictionConfig = predictionConfig,
-        )
-
-        val symbolListDeferred = deferredFromDictionarySymbols(
-            input = input,
-            commonPrefixListString = symbolCommonPrefixDeferred,
-            yomiTrie = symbolYomiTrie,
-            tokenArray = symbolTokenArray,
-            tangoTrie = symbolTangoTrie,
-            succinctBitVectorLBSYomi = symbolSuccinctBitVectorLBSYomi,
-            succinctBitVectorIsLeafYomi = symbolSuccinctBitVectorIsLeafYomi,
-            succinctBitVectorTokenArray = symbolSuccinctBitVectorTokenArray,
-            succinctBitVectorTangoLBS = symbolSuccinctBitVectorTangoLBS,
-            type = 13,
-            predictionConfig = predictionConfig,
-        )
-
-        val singleKanjiListDeferred = deferredFromDictionarySingleKanji(
-            input = input,
-            yomiTrie = singleKanjiYomiTrie,
-            tokenArray = singleKanjiTokenArray,
-            tangoTrie = singleKanjiTangoTrie,
-            succinctBitVectorLBSYomi = singleKanjiSuccinctBitVectorLBSYomi,
-            succinctBitVectorIsLeafYomi = singleKanjiSuccinctBitVectorIsLeafYomi,
-            succinctBitVectorTokenArray = singleKanjiSuccinctBitVectorTokenArray,
-            succinctBitVectorTangoLBS = singleKanjiSuccinctBitVectorTangoLBS,
-            type = 7
-        )
-
-        val symbolCommonPrefixDeferredHalfWidth =
-            if (predictionConfig.showSymbolCandidates && input.all { !it.isLetterOrDigit() && !it.isWhitespace() }) listOf(input.convertFullWidthToHalfWidth())
-            else emptyList()
-
-        val symbolHalfWidthListDeferred =
-            if (symbolCommonPrefixDeferredHalfWidth.isEmpty()) emptyList() else deferredFromDictionary(
-                commonPrefixListString = symbolCommonPrefixDeferredHalfWidth,
-                yomiTrie = symbolYomiTrie,
-                tokenArray = symbolTokenArray,
-                tangoTrie = symbolTangoTrie,
-                succinctBitVectorLBSYomi = symbolSuccinctBitVectorLBSYomi,
-                succinctBitVectorIsLeafYomi = symbolSuccinctBitVectorIsLeafYomi,
-                succinctBitVectorTokenArray = symbolSuccinctBitVectorTokenArray,
-                succinctBitVectorTangoLBS = symbolSuccinctBitVectorTangoLBS,
-                type = 21
-            )
+        val symbolHalfWidthListDeferred = resolveHalfWidthSymbolCandidates(input, predictionConfig)
 
         val englishDeferred = getEnglishConversionCandidates(
             input = input,
@@ -3632,103 +3433,14 @@ class KanaKanjiEngine {
             ).asReversed()
         }
 
-        val readingCorrectionCommonPrefixDeferred = if (readingCorrectionDictionaryEnabled && predictionConfig.japanesePredictionEnabled && predictionConfig.readingCorrectionEnabled) {
-            deferredPrediction(
-                input = input,
-                yomiTrie = readingCorrectionYomiTrie,
-                succinctBitVector = readingCorrectionSuccinctBitVectorLBSYomi,
-                predictionConfig = predictionConfig,
-            )
-        } else {
-            emptyList()
-        }
-
-        val kotowazaCommonPrefixDeferred = if (kotowazaDictionaryEnabled && predictionConfig.japanesePredictionEnabled && predictionConfig.proverbEnabled) {
-            deferredPrediction(
-                input = input,
-                yomiTrie = kotowazaYomiTrie,
-                succinctBitVector = kotowazaSuccinctBitVectorLBSYomi,
-                predictionConfig = predictionConfig,
-            )
-        } else {
-            emptyList()
-        }
+        val readingCorrectionListDeferred = resolveReadingCorrectionCandidates(input, predictionConfig)
+        val kotowazaListDeferred = resolveKotowazaCandidates(input, predictionConfig)
 
         val yomiPartListDeferred: List<Candidate> = buildSystemYomiPartCandidates(
             input = input,
             yomiPartOfDeferred = yomiPartOfDeferred,
         )
 
-        val readingCorrectionListDeferred: List<Candidate> =
-            readingCorrectionCommonPrefixDeferred.flatMap { yomi ->
-                val termId = readingCorrectionYomiTrie.getTermIdShortArray(
-                    readingCorrectionYomiTrie.getNodeIndex(
-                        yomi, readingCorrectionSuccinctBitVectorLBSYomi
-                    ), readingCorrectionSuccinctBitVectorIsLeafYomi
-                )
-                readingCorrectionTokenArray.getListDictionaryByYomiTermIdShortArray(
-                    termId, readingCorrectionSuccinctBitVectorTokenArray
-                ).map {
-                    Candidate(
-                        string = when (it.nodeId) {
-                            -2 -> yomi
-                            -1 -> yomi.hiraToKata()
-                            else -> readingCorrectionTangoTrie.getLetterShortArray(
-                                it.nodeId, readingCorrectionSuccinctBitVectorTangoLBS
-                            )
-                        },
-                        type = 15,
-                        length = yomi.length.toUByte(),
-                        score = if (yomi.length == input.length) {
-                            it.wordCost.toInt() + 4000
-                        } else {
-                            it.wordCost.toInt() + predictionConfig.completionPenalty(
-                                input.length,
-                                yomi.length,
-                                penaltyPerCharacter = 8_000,
-                                longInputFlatPenalty = null,
-                            )
-                        },
-                        leftId = readingCorrectionTokenArray.leftIds[it.posTableIndex.toInt()],
-                        rightId = readingCorrectionTokenArray.rightIds[it.posTableIndex.toInt()]
-                    )
-                }
-            }
-
-        val kotowazaListDeferred: List<Candidate> = kotowazaCommonPrefixDeferred.flatMap { yomi ->
-            val termId = kotowazaYomiTrie.getTermIdShortArray(
-                kotowazaYomiTrie.getNodeIndex(
-                    yomi, kotowazaSuccinctBitVectorLBSYomi
-                ), kotowazaSuccinctBitVectorIsLeafYomi
-            )
-            kotowazaTokenArray.getListDictionaryByYomiTermIdShortArray(
-                termId, kotowazaSuccinctBitVectorTokenArray
-            ).map {
-                Candidate(
-                    string = when (it.nodeId) {
-                        -2 -> yomi
-                        -1 -> yomi.hiraToKata()
-                        else -> kotowazaTangoTrie.getLetterShortArray(
-                            it.nodeId, kotowazaSuccinctBitVectorTangoLBS
-                        )
-                    },
-                    type = 16,
-                    length = yomi.length.toUByte(),
-                    score = if (yomi.length == input.length) {
-                        it.wordCost.toInt()
-                    } else {
-                            it.wordCost.toInt() + predictionConfig.completionPenalty(
-                                input.length,
-                                yomi.length,
-                                penaltyPerCharacter = 8_000,
-                                longInputFlatPenalty = null,
-                            )
-                    },
-                    leftId = kotowazaTokenArray.leftIds[it.posTableIndex.toInt()],
-                    rightId = kotowazaTokenArray.rightIds[it.posTableIndex.toInt()]
-                )
-            }
-        }
 
         val listOfDictionaryToday: List<Candidate> = createTemporalDictionaryCandidates(input)
 
@@ -4011,100 +3723,11 @@ class KanaKanjiEngine {
             kanaFormCandidate(input, halfWidth = true, fallbackType = 3, score = 6000)
         )
 
-        val emojiCommonPrefixDeferred = deferredPredictionEmojiSymbols(
-            input = input,
-            yomiTrie = emojiYomiTrie,
-            succinctBitVector = emojiSuccinctBitVectorLBSYomi,
-            predictionConfig = predictionConfig,
-            enabled = predictionConfig.showEmojiCandidates,
-        )
+        val (emojiListDeferred, emoticonListDeferred, symbolListDeferred) = resolveSymbolEmojiCandidates(input, predictionConfig)
 
-        val emoticonCommonPrefixDeferred = deferredPredictionEmojiSymbols(
-            input = input,
-            yomiTrie = emoticonYomiTrie,
-            succinctBitVector = emoticonSuccinctBitVectorLBSYomi,
-            predictionConfig = predictionConfig,
-            enabled = predictionConfig.showEmoticonCandidates,
-        )
+        val singleKanjiListDeferred = resolveSingleKanjiCandidates(input)
 
-        val symbolCommonPrefixDeferred = deferredPredictionEmojiSymbols(
-            input = input,
-            yomiTrie = symbolYomiTrie,
-            succinctBitVector = symbolSuccinctBitVectorLBSYomi,
-            predictionConfig = predictionConfig,
-            enabled = predictionConfig.showSymbolCandidates,
-        )
-
-        val emojiListDeferred = deferredFromDictionarySymbols(
-            input = input,
-            commonPrefixListString = emojiCommonPrefixDeferred,
-            yomiTrie = emojiYomiTrie,
-            tokenArray = emojiTokenArray,
-            tangoTrie = emojiTangoTrie,
-            succinctBitVectorLBSYomi = emojiSuccinctBitVectorLBSYomi,
-            succinctBitVectorIsLeafYomi = emojiSuccinctBitVectorIsLeafYomi,
-            succinctBitVectorTokenArray = emojiSuccinctBitVectorTokenArray,
-            succinctBitVectorTangoLBS = emojiSuccinctBitVectorTangoLBS,
-            type = 11,
-            predictionConfig = predictionConfig,
-        )
-
-        val emoticonListDeferred = deferredFromDictionarySymbols(
-            input = input,
-            commonPrefixListString = emoticonCommonPrefixDeferred,
-            yomiTrie = emoticonYomiTrie,
-            tokenArray = emoticonTokenArray,
-            tangoTrie = emoticonTangoTrie,
-            succinctBitVectorLBSYomi = emoticonSuccinctBitVectorLBSYomi,
-            succinctBitVectorIsLeafYomi = emoticonSuccinctBitVectorIsLeafYomi,
-            succinctBitVectorTokenArray = emoticonSuccinctBitVectorTokenArray,
-            succinctBitVectorTangoLBS = emoticonSuccinctBitVectorTangoLBS,
-            type = 12,
-            predictionConfig = predictionConfig,
-        )
-
-        val symbolListDeferred = deferredFromDictionarySymbols(
-            input = input,
-            commonPrefixListString = symbolCommonPrefixDeferred,
-            yomiTrie = symbolYomiTrie,
-            tokenArray = symbolTokenArray,
-            tangoTrie = symbolTangoTrie,
-            succinctBitVectorLBSYomi = symbolSuccinctBitVectorLBSYomi,
-            succinctBitVectorIsLeafYomi = symbolSuccinctBitVectorIsLeafYomi,
-            succinctBitVectorTokenArray = symbolSuccinctBitVectorTokenArray,
-            succinctBitVectorTangoLBS = symbolSuccinctBitVectorTangoLBS,
-            type = 13,
-            predictionConfig = predictionConfig,
-        )
-
-        val singleKanjiListDeferred = deferredFromDictionarySingleKanji(
-            input = input,
-            yomiTrie = singleKanjiYomiTrie,
-            tokenArray = singleKanjiTokenArray,
-            tangoTrie = singleKanjiTangoTrie,
-            succinctBitVectorLBSYomi = singleKanjiSuccinctBitVectorLBSYomi,
-            succinctBitVectorIsLeafYomi = singleKanjiSuccinctBitVectorIsLeafYomi,
-            succinctBitVectorTokenArray = singleKanjiSuccinctBitVectorTokenArray,
-            succinctBitVectorTangoLBS = singleKanjiSuccinctBitVectorTangoLBS,
-            type = 7
-        )
-
-        val symbolCommonPrefixDeferredHalfWidth =
-            if (predictionConfig.showSymbolCandidates && input.all { !it.isLetterOrDigit() && !it.isWhitespace() }) listOf(input.convertFullWidthToHalfWidth())
-            else emptyList()
-
-        val symbolHalfWidthListDeferred =
-            if (symbolCommonPrefixDeferredHalfWidth.isEmpty()) emptyList() else deferredFromDictionary(
-                commonPrefixListString = symbolCommonPrefixDeferredHalfWidth,
-                yomiTrie = symbolYomiTrie,
-                tokenArray = symbolTokenArray,
-                tangoTrie = symbolTangoTrie,
-                succinctBitVectorLBSYomi = symbolSuccinctBitVectorLBSYomi,
-                succinctBitVectorIsLeafYomi = symbolSuccinctBitVectorIsLeafYomi,
-                succinctBitVectorTokenArray = symbolSuccinctBitVectorTokenArray,
-                succinctBitVectorTangoLBS = symbolSuccinctBitVectorTangoLBS,
-                type = 21
-            )
+        val symbolHalfWidthListDeferred = resolveHalfWidthSymbolCandidates(input, predictionConfig)
 
         val englishDeferred = getEnglishConversionCandidates(
             input = input,
@@ -4157,103 +3780,14 @@ class KanaKanjiEngine {
             ).asReversed()
         }
 
-        val readingCorrectionCommonPrefixDeferred = if (readingCorrectionDictionaryEnabled && predictionConfig.japanesePredictionEnabled && predictionConfig.readingCorrectionEnabled) {
-            deferredPrediction(
-                input = input,
-                yomiTrie = readingCorrectionYomiTrie,
-                succinctBitVector = readingCorrectionSuccinctBitVectorLBSYomi,
-                predictionConfig = predictionConfig,
-            )
-        } else {
-            emptyList()
-        }
-
-        val kotowazaCommonPrefixDeferred = if (kotowazaDictionaryEnabled && predictionConfig.japanesePredictionEnabled && predictionConfig.proverbEnabled) {
-            deferredPrediction(
-                input = input,
-                yomiTrie = kotowazaYomiTrie,
-                succinctBitVector = kotowazaSuccinctBitVectorLBSYomi,
-                predictionConfig = predictionConfig,
-            )
-        } else {
-            emptyList()
-        }
+        val readingCorrectionListDeferred = resolveReadingCorrectionCandidates(input, predictionConfig)
+        val kotowazaListDeferred = resolveKotowazaCandidates(input, predictionConfig)
 
         val yomiPartListDeferred: List<Candidate> = buildSystemYomiPartCandidates(
             input = input,
             yomiPartOfDeferred = yomiPartOfDeferred,
         )
 
-        val readingCorrectionListDeferred: List<Candidate> =
-            readingCorrectionCommonPrefixDeferred.flatMap { yomi ->
-                val termId = readingCorrectionYomiTrie.getTermIdShortArray(
-                    readingCorrectionYomiTrie.getNodeIndex(
-                        yomi, readingCorrectionSuccinctBitVectorLBSYomi
-                    ), readingCorrectionSuccinctBitVectorIsLeafYomi
-                )
-                readingCorrectionTokenArray.getListDictionaryByYomiTermIdShortArray(
-                    termId, readingCorrectionSuccinctBitVectorTokenArray
-                ).map {
-                    Candidate(
-                        string = when (it.nodeId) {
-                            -2 -> yomi
-                            -1 -> yomi.hiraToKata()
-                            else -> readingCorrectionTangoTrie.getLetterShortArray(
-                                it.nodeId, readingCorrectionSuccinctBitVectorTangoLBS
-                            )
-                        },
-                        type = 15,
-                        length = yomi.length.toUByte(),
-                        score = if (yomi.length == input.length) {
-                            it.wordCost.toInt() + 4000
-                        } else {
-                            it.wordCost.toInt() + predictionConfig.completionPenalty(
-                                input.length,
-                                yomi.length,
-                                penaltyPerCharacter = 8_000,
-                                longInputFlatPenalty = null,
-                            )
-                        },
-                        leftId = readingCorrectionTokenArray.leftIds[it.posTableIndex.toInt()],
-                        rightId = readingCorrectionTokenArray.rightIds[it.posTableIndex.toInt()]
-                    )
-                }
-            }
-
-        val kotowazaListDeferred: List<Candidate> = kotowazaCommonPrefixDeferred.flatMap { yomi ->
-            val termId = kotowazaYomiTrie.getTermIdShortArray(
-                kotowazaYomiTrie.getNodeIndex(
-                    yomi, kotowazaSuccinctBitVectorLBSYomi
-                ), kotowazaSuccinctBitVectorIsLeafYomi
-            )
-            kotowazaTokenArray.getListDictionaryByYomiTermIdShortArray(
-                termId, kotowazaSuccinctBitVectorTokenArray
-            ).map {
-                Candidate(
-                    string = when (it.nodeId) {
-                        -2 -> yomi
-                        -1 -> yomi.hiraToKata()
-                        else -> kotowazaTangoTrie.getLetterShortArray(
-                            it.nodeId, kotowazaSuccinctBitVectorTangoLBS
-                        )
-                    },
-                    type = 16,
-                    length = yomi.length.toUByte(),
-                    score = if (yomi.length == input.length) {
-                        it.wordCost.toInt()
-                    } else {
-                            it.wordCost.toInt() + predictionConfig.completionPenalty(
-                                input.length,
-                                yomi.length,
-                                penaltyPerCharacter = 8_000,
-                                longInputFlatPenalty = null,
-                            )
-                    },
-                    leftId = kotowazaTokenArray.leftIds[it.posTableIndex.toInt()],
-                    rightId = kotowazaTokenArray.rightIds[it.posTableIndex.toInt()]
-                )
-            }
-        }
 
         val listOfDictionaryToday: List<Candidate> = createTemporalDictionaryCandidates(input)
 
