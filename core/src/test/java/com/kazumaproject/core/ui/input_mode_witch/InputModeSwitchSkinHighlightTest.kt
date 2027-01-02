@@ -46,27 +46,40 @@ class InputModeSwitchSkinHighlightTest {
             val palette = requireNotNull(KeyboardSkinRegistry.find(skinId)).palette
             val selectedColor = palette.specialText
             val idleColor = ColorUtils.setAlphaComponent(selectedColor, 150)
-            for (isGojuon in listOf(false, true)) {
-                for (mode in modes) {
-                    val bitmap = render(mode, isGojuon, selectedColor, idleColor)
-                    val regions = listOf(.28f, .5f, .72f).map { center ->
-                        RectF(bitmap.width * (center - .11f), bitmap.height * .28f,
-                            bitmap.width * (center + .11f), bitmap.height * .72f)
+            // TenKey uses the 2-label ("あa") mode icon; Gojuon uses 3-char word icons ("あいう"/"ABC"/"123").
+            for (mode in listOf(InputMode.ModeJapanese, InputMode.ModeEnglish)) {
+                val bitmap = render(mode, isGojuon = false, selectedColor, idleColor)
+                val regions = listOf(.42f, .58f).map { center ->
+                    RectF(bitmap.width * (center - .08f), bitmap.height * .28f,
+                        bitmap.width * (center + .08f), bitmap.height * .72f)
+                }
+                val selectedIndex = if (mode == InputMode.ModeJapanese) 0 else 1
+                regions.forEachIndexed { index, region ->
+                    val selected = index == selectedIndex
+                    val pixels = if (selected) {
+                        countRgb(bitmap, region, selectedColor, minAlpha = 240, maxAlpha = 255)
+                    } else {
+                        countRgb(bitmap, region, idleColor, minAlpha = 1, maxAlpha = 220)
                     }
-                    val selectedIndex = modes.indexOf(mode)
-                    regions.forEachIndexed { index, region ->
-                        val selected = index == selectedIndex
-                        val pixels = if (selected) {
-                            countRgb(bitmap, region, selectedColor, minAlpha = 240, maxAlpha = 255)
-                        } else {
-                            countRgb(bitmap, region, idleColor, minAlpha = 1, maxAlpha = 220)
-                        }
-                        assertTrue(
-                            "$skinId $mode gojuon=$isGojuon has no " +
-                                "${if (selected) "selected" else "idle"} label in region $index",
-                            pixels > 0,
-                        )
-                    }
+                    assertTrue(
+                        "$skinId $mode gojuon=false has no " +
+                            "${if (selected) "selected" else "idle"} label in region $index",
+                        pixels > 0,
+                    )
+                }
+            }
+            for (mode in modes) {
+                val bitmap = render(mode, isGojuon = true, selectedColor, idleColor)
+                val regions = listOf(.28f, .5f, .72f).map { center ->
+                    RectF(bitmap.width * (center - .11f), bitmap.height * .28f,
+                        bitmap.width * (center + .11f), bitmap.height * .72f)
+                }
+                regions.forEachIndexed { index, region ->
+                    val pixels = countRgb(bitmap, region, selectedColor, minAlpha = 240, maxAlpha = 255)
+                    assertTrue(
+                        "$skinId $mode gojuon=true has no selected label in region $index",
+                        pixels > 0,
+                    )
                 }
             }
         }
@@ -83,9 +96,9 @@ class InputModeSwitchSkinHighlightTest {
 
         view.setSkinModeLabelColors(selectedColor, idleColor)
         val skinned = render(view)
-        assertTrue(countRgb(skinned, labelRegion(skinned, .5f), selectedColor, 240, 255) > 0)
-        assertTrue(countRgb(skinned, labelRegion(skinned, .28f), idleColor, 1, 220) > 0)
-        assertTrue("skin palette must override the uniform image tint", countRgb(skinned, labelRegion(skinned, .5f), Color.GREEN, 240, 255) == 0)
+        assertTrue(countRgb(skinned, labelRegion(skinned, .58f), selectedColor, 240, 255) > 0)
+        assertTrue(countRgb(skinned, labelRegion(skinned, .42f), idleColor, 1, 220) > 0)
+        assertTrue("skin palette must override the uniform image tint", countRgb(skinned, labelRegion(skinned, .58f), Color.GREEN, 240, 255) == 0)
 
         view.setSkinModeLabelColors(null, null)
         assertTrue("default mode should restore the vector drawable", view.drawable != null)
