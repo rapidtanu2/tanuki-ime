@@ -23,16 +23,14 @@ val JP_KEY_LAYOUT_WITH_SPACE = listOf(
     "    、    "
 )
 
-// ?\n｡  ,  !\n…
+// ?\n｡  ,  !
 fun getSpannableStringForKigouButtonJapanese(): SpannableString {
-    val spannable = SpannableString("？\n。 , !\n…")
+    val spannable = SpannableString("？\n。 , !")
     spannable.setSpan(RelativeSizeSpan(0.6f), 0, 1, 0)
     spannable.setSpan(RelativeSizeSpan(0.6f), 2, 3, 0)
     spannable.setSpan(RelativeSizeSpan(0.6f), 4, 5, 0)
     spannable.setSpan(RelativeSizeSpan(0.6f), 6, 7, 0)
-    spannable.setSpan(RelativeSizeSpan(0.8f), 8, 9, 0)
     spannable.setSpan(RelativeSizeSpan(0.5f), 1, 2, 0)
-    spannable.setSpan(CustomLineHeightSpan(15, 0), 7, 8, 0)
     return spannable
 }
 

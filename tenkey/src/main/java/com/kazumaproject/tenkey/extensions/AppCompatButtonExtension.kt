@@ -314,8 +314,8 @@ fun AppCompatButton.setTenKeyTextJapaneseWithFlickGuide(
             center = "わ",
             left = "を",
             top = "ん",
-            right = "ー", // 好みで変更
-            bottom = "〜"
+            right = "ー",
+            bottom = null
         )
         // 記号キー(key_12)は従来どおり getSpannableStringForKigouButtonJapanese を使う
         R.id.key_12 -> null
@@ -506,7 +506,7 @@ fun AppCompatButton.setTenKeyTextNumber(
     }.let { label ->
         // Compact numeric labels still contain flick alternatives when the full guide is off.
         SpannableString(label).apply {
-            val centerStart = if (keyId == R.id.key_12) indexOf('.') else 0
+            val centerStart = if (keyId == R.id.key_12) indexOf('#') else 0
             if (centerStart >= 0 && isNotEmpty()) {
                 setSpan(android.text.Annotation("tenkey", "center"), centerStart, centerStart + 1,
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)

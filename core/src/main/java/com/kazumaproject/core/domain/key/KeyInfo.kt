@@ -149,8 +149,8 @@ sealed class KeyInfo {
             get() = 'ん'
         override val flickRight: Char
             get() = 'ー'
-        override val flickBottom: Char
-            get() = '〜'
+        override val flickBottom: Char?
+            get() = null
     }
 
     object KeyKigouJapanese : KeyTapFlickInfo() {
@@ -162,17 +162,17 @@ sealed class KeyInfo {
             get() = '？'
         override val flickRight: Char
             get() = '！'
-        override val flickBottom: Char
-            get() = '…'
+        override val flickBottom: Char?
+            get() = null
     }
 
     object Key1English : KeyTapFlickInfo() {
         override val tap: Char
             get() = '@'
         override val flickLeft: Char
-            get() = '#'
+            get() = '/'
         override val flickTop: Char
-            get() = '&'
+            get() = ':'
         override val flickRight: Char
             get() = '_'
         override val flickBottom: Char
@@ -289,35 +289,35 @@ sealed class KeyInfo {
         override val flickLeft: Char
             get() = '\"'
         override val flickTop: Char
-            get() = ':'
+            get() = '&'
         override val flickRight: Char
-            get() = ';'
+            get() = '-'
         override val flickBottom: Char
             get() = '0'
     }
 
     object KeyKigouEnglish : KeyTapFlickInfo() {
         override val tap: Char
-            get() = '.'
-        override val flickLeft: Char
             get() = ','
+        override val flickLeft: Char
+            get() = '.'
         override val flickTop: Char
             get() = '?'
         override val flickRight: Char
             get() = '!'
         override val flickBottom: Char
-            get() = '-'
+            get() = ';'
     }
 
     object Key1Number : KeyTapFlickInfo() {
         override val tap: Char
             get() = '1'
-        override val flickLeft: Char
-            get() = '☆'
-        override val flickTop: Char
-            get() = '♪'
-        override val flickRight: Char
-            get() = '♡'
+        override val flickLeft: Char?
+            get() = null
+        override val flickTop: Char?
+            get() = null
+        override val flickRight: Char?
+            get() = null
         override val flickBottom: Char?
             get() = null
     }
@@ -325,12 +325,12 @@ sealed class KeyInfo {
     object Key2Number : KeyTapFlickInfo() {
         override val tap: Char
             get() = '2'
-        override val flickLeft: Char
-            get() = '￥'
-        override val flickTop: Char
-            get() = '$'
-        override val flickRight: Char
-            get() = '€'
+        override val flickLeft: Char?
+            get() = null
+        override val flickTop: Char?
+            get() = null
+        override val flickRight: Char?
+            get() = null
         override val flickBottom: Char?
             get() = null
     }
@@ -338,12 +338,12 @@ sealed class KeyInfo {
     object Key3Number : KeyTapFlickInfo() {
         override val tap: Char
             get() = '3'
-        override val flickLeft: Char
-            get() = '%'
-        override val flickTop: Char
-            get() = '°'
-        override val flickRight: Char
-            get() = '#'
+        override val flickLeft: Char?
+            get() = null
+        override val flickTop: Char?
+            get() = null
+        override val flickRight: Char?
+            get() = null
         override val flickBottom: Char?
             get() = null
     }
@@ -351,12 +351,12 @@ sealed class KeyInfo {
     object Key4Number : KeyTapFlickInfo() {
         override val tap: Char
             get() = '4'
-        override val flickLeft: Char
-            get() = '○'
-        override val flickTop: Char
-            get() = '*'
-        override val flickRight: Char
-            get() = '・'
+        override val flickLeft: Char?
+            get() = null
+        override val flickTop: Char?
+            get() = null
+        override val flickRight: Char?
+            get() = null
         override val flickBottom: Char?
             get() = null
     }
@@ -364,12 +364,12 @@ sealed class KeyInfo {
     object Key5Number : KeyTapFlickInfo() {
         override val tap: Char
             get() = '5'
-        override val flickLeft: Char
-            get() = '+'
-        override val flickTop: Char
-            get() = '×'
-        override val flickRight: Char
-            get() = '÷'
+        override val flickLeft: Char?
+            get() = null
+        override val flickTop: Char?
+            get() = null
+        override val flickRight: Char?
+            get() = null
         override val flickBottom: Char?
             get() = null
     }
@@ -377,12 +377,12 @@ sealed class KeyInfo {
     object Key6Number : KeyTapFlickInfo() {
         override val tap: Char
             get() = '6'
-        override val flickLeft: Char
-            get() = '<'
-        override val flickTop: Char
-            get() = '='
-        override val flickRight: Char
-            get() = '>'
+        override val flickLeft: Char?
+            get() = null
+        override val flickTop: Char?
+            get() = null
+        override val flickRight: Char?
+            get() = null
         override val flickBottom: Char?
             get() = null
     }
@@ -390,12 +390,12 @@ sealed class KeyInfo {
     object Key7Number : KeyTapFlickInfo() {
         override val tap: Char
             get() = '7'
-        override val flickLeft: Char
-            get() = '「'
-        override val flickTop: Char
-            get() = '」'
-        override val flickRight: Char
-            get() = ':'
+        override val flickLeft: Char?
+            get() = null
+        override val flickTop: Char?
+            get() = null
+        override val flickRight: Char?
+            get() = null
         override val flickBottom: Char?
             get() = null
     }
@@ -403,12 +403,12 @@ sealed class KeyInfo {
     object Key8Number : KeyTapFlickInfo() {
         override val tap: Char
             get() = '8'
-        override val flickLeft: Char
-            get() = '〒'
-        override val flickTop: Char
-            get() = '々'
-        override val flickRight: Char
-            get() = '〆'
+        override val flickLeft: Char?
+            get() = null
+        override val flickTop: Char?
+            get() = null
+        override val flickRight: Char?
+            get() = null
         override val flickBottom: Char?
             get() = null
     }
@@ -416,12 +416,12 @@ sealed class KeyInfo {
     object Key9Number : KeyTapFlickInfo() {
         override val tap: Char
             get() = '9'
-        override val flickLeft: Char
-            get() = '^'
-        override val flickTop: Char
-            get() = '|'
-        override val flickRight: Char
-            get() = '\\'
+        override val flickLeft: Char?
+            get() = null
+        override val flickTop: Char?
+            get() = null
+        override val flickRight: Char?
+            get() = null
         override val flickBottom: Char?
             get() = null
     }
@@ -430,37 +430,37 @@ sealed class KeyInfo {
         override val tap: Char
             get() = '0'
         override val flickLeft: Char
-            get() = '~'
+            get() = '+'
         override val flickTop: Char
-            get() = '…'
+            get() = '='
         override val flickRight: Char
-            get() = '@'
+            get() = '%'
         override val flickBottom: Char?
             get() = null
     }
 
     object KeyKigouNumber : KeyTapFlickInfo() {
         override val tap: Char
-            get() = '.'
+            get() = '#'
         override val flickLeft: Char
-            get() = ','
+            get() = '.'
         override val flickTop: Char
-            get() = '-'
+            get() = '^'
         override val flickRight: Char
-            get() = '/'
+            get() = ','
         override val flickBottom: Char?
             get() = null
     }
 
     object KeyDakutenSmallNumber : KeyTapFlickInfo() {
         override val tap: Char
-            get() = '('
+            get() = '@'
         override val flickLeft: Char
-            get() = ')'
+            get() = '&'
         override val flickTop: Char
-            get() = '['
+            get() = '~'
         override val flickRight: Char
-            get() = ']'
+            get() = '…'
         override val flickBottom: Char?
             get() = null
     }
