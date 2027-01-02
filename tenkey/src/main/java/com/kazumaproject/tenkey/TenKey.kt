@@ -2755,11 +2755,12 @@ class TenKey(context: Context, attributeSet: AttributeSet) :
                         handleClickInputModeSwitch()
                     } else if (key == Key.SideKeyNumberMode) {
                         switchToNumberMode()
-                    } else if (key == Key.SideKeyPreviousChar &&
-                        useThreeStateKeyboard &&
-                        currentInputMode.value != InputMode.ModeNumber
-                    ) {
-                        switchThreeStatePreviousKeyToNumberMode()
+                    } else if (key == Key.SideKeyPreviousChar && useThreeStateKeyboard) {
+                        if (ThreeStateNumberToggle.shouldEnterNumberMode(useThreeStateKeyboard, currentInputMode.value)) {
+                            switchThreeStatePreviousKeyToNumberMode()
+                        } else if (ThreeStateNumberToggle.shouldReturnFromNumberMode(useThreeStateKeyboard, currentInputMode.value)) {
+                            returnFromThreeStateNumberMode()
+                        }
                     }
                 }
 
@@ -3410,10 +3411,19 @@ class TenKey(context: Context, attributeSet: AttributeSet) :
     }
 
     private fun switchThreeStatePreviousKeyToNumberMode() {
-        if (!useThreeStateKeyboard || currentInputMode.value == InputMode.ModeNumber) return
+        if (!ThreeStateNumberToggle.shouldEnterNumberMode(useThreeStateKeyboard, currentInputMode.value)) return
+        rememberTwoStateNumberReturnTargetFromCurrentMode()
         applyInputModePresentation(InputMode.ModeNumber)
         _currentInputMode.update { InputMode.ModeNumber }
         inputModeChangedListener?.invoke(InputMode.ModeNumber)
+    }
+
+    private fun returnFromThreeStateNumberMode() {
+        if (!ThreeStateNumberToggle.shouldReturnFromNumberMode(useThreeStateKeyboard, currentInputMode.value)) return
+        val returnMode = twoStateNumberReturnTarget.toInputMode()
+        applyInputModePresentation(returnMode)
+        _currentInputMode.update { returnMode }
+        inputModeChangedListener?.invoke(returnMode)
     }
 
     private fun switchToNumberMode() {
@@ -3591,7 +3601,7 @@ class TenKey(context: Context, attributeSet: AttributeSet) :
                 KeyboardFontGlyphDrawable.setImageDrawable(keySmallLetter, cachedSymbolDrawable, keyboardFontSnapshot)
                 applySmallLetterKeySize()
             }
-            resetFromSelectMode(binding)
+            resetFromSelectMode(binding, InputMode.ModeJapanese)
             keyMoveCursorRight.setImageDrawable(
                 cachedArrowRightDrawable
             )
@@ -3609,7 +3619,7 @@ class TenKey(context: Context, attributeSet: AttributeSet) :
                 setEnglishTextFor(button)
                 button.setCompoundDrawables(null, null, null, null)
             }
-            resetFromSelectMode(binding)
+            resetFromSelectMode(binding, InputMode.ModeEnglish)
             keyMoveCursorRight.setImageDrawable(
                 cachedArrowRightDrawable
             )
@@ -3633,7 +3643,7 @@ class TenKey(context: Context, attributeSet: AttributeSet) :
                 setNumberTextFor(button)
                 button.setCompoundDrawables(null, null, null, null)
             }
-            resetFromSelectMode(binding)
+            resetFromSelectMode(binding, InputMode.ModeNumber)
             keyMoveCursorRight.setImageDrawable(
                 cachedArrowRightDrawable
             )
@@ -3645,14 +3655,16 @@ class TenKey(context: Context, attributeSet: AttributeSet) :
         }
     }
 
-    private fun resetFromSelectMode(binding: KeyboardLayoutBinding) {
+    private fun resetFromSelectMode(
+        binding: KeyboardLayoutBinding,
+        inputMode: InputMode = currentInputMode.value
+    ) {
         binding.apply {
             keyReturn.apply {
                 visibility = View.VISIBLE
-                val previousKeyDrawable = if (useThreeStateKeyboard && currentInputMode.value != InputMode.ModeNumber) {
-                    cachedNumberModeDrawable
-                } else {
-                    cachedUndoDrawable
+                val previousKeyDrawable = when (ThreeStateNumberToggle.resolvePreviousKeyIcon(useThreeStateKeyboard, inputMode)) {
+                    ThreeStateNumberToggle.PreviousKeyIcon.NUMBER_MODE -> cachedNumberModeDrawable
+                    ThreeStateNumberToggle.PreviousKeyIcon.UNDO -> cachedUndoDrawable
                 }
                 KeyboardFontGlyphDrawable.setImageDrawable(
                     this,

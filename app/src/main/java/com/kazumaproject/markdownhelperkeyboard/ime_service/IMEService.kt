@@ -14245,7 +14245,9 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
                     }
                 } else {
                     when (inputMode) {
-                        is InputMode.ModeNumber -> if (!isFlick) setNextReturnInputCharacter(insertString)
+                        is InputMode.ModeNumber -> if (!isFlick && !(appPreference.tenkey_use_three_state_keyboard_preference ?: true)) {
+                            setNextReturnInputCharacter(insertString)
+                        }
                         else -> Unit
                     }
                 }
