@@ -33,7 +33,13 @@ import javax.inject.Inject
 import kotlin.math.roundToInt
 
 @AndroidEntryPoint
-class KeyboardSettingFragment : Fragment() {
+open class KeyboardSettingFragment : Fragment() {
+
+    protected open val isLandscape: Boolean = false
+    protected open val layoutResId: Int
+        get() = R.layout.fragment_keyboard_setting
+    protected open val directInputActionId: Int
+        get() = R.id.action_keyboardSettingFragment_to_keyboardSizeDirectInputFragment
 
     @Inject
     lateinit var appPreference: AppPreference
@@ -58,7 +64,11 @@ class KeyboardSettingFragment : Fragment() {
             ?.takeIf { it.containsKey(ORIGINAL_ORIENTATION_KEY) }
             ?.getInt(ORIGINAL_ORIENTATION_KEY)
             ?: requireActivity().requestedOrientation
-        requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        requireActivity().requestedOrientation = if (isLandscape) {
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -77,14 +87,15 @@ class KeyboardSettingFragment : Fragment() {
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = FragmentKeyboardSettingBinding.inflate(inflater, container, false)
-        return binding.root
+        val root = inflater.inflate(layoutResId, container, false)
+        _binding = FragmentKeyboardSettingBinding.bind(root)
+        return root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setupMenu()
-        isRightAligned = appPreference.keyboard_position ?: true
+        isRightAligned = getPositionPref(isTenKey = true)
 
         setupViewPager()
         refreshPreviewGeometry()
@@ -119,11 +130,9 @@ class KeyboardSettingFragment : Fragment() {
                 applyCurrentPageDimensions()
                 updateTooltipUI(position)
 
-                isRightAligned = if (position == KeyboardViewPagerAdapter.TEN_KEY_PAGE_POSITION) {
-                    appPreference.keyboard_position ?: true
-                } else {
-                    appPreference.qwerty_keyboard_position ?: true
-                }
+                isRightAligned = getPositionPref(
+                    isTenKey = position == KeyboardViewPagerAdapter.TEN_KEY_PAGE_POSITION
+                )
 
                 updateKeyboardAlignment()
             }
@@ -148,28 +157,14 @@ class KeyboardSettingFragment : Fragment() {
     private fun applyCurrentPageDimensions() {
         val position = binding.keyboardViewPager.currentItem
 
-        val heightPref: Int
-        val widthPref: Int
-        val marginBottomPref: Int
-        val positionPref: Boolean
-        val marginStartDpPref: Int
-        val marginEndDpPref: Int
-
-        if (position == KeyboardViewPagerAdapter.TEN_KEY_PAGE_POSITION) {
-            heightPref = appPreference.keyboard_height ?: 245
-            widthPref = appPreference.keyboard_width ?: 100
-            marginBottomPref = appPreference.keyboard_vertical_margin_bottom ?: 0
-            positionPref = appPreference.keyboard_position ?: true
-            marginStartDpPref = appPreference.keyboard_margin_start_dp ?: 0
-            marginEndDpPref = appPreference.keyboard_margin_end_dp ?: 0
-        } else {
-            heightPref = appPreference.qwerty_keyboard_height ?: 245
-            widthPref = appPreference.qwerty_keyboard_width ?: 100
-            marginBottomPref = appPreference.qwerty_keyboard_vertical_margin_bottom ?: 0
-            positionPref = appPreference.qwerty_keyboard_position ?: true
-            marginStartDpPref = appPreference.qwerty_keyboard_margin_start_dp ?: 0
-            marginEndDpPref = appPreference.qwerty_keyboard_margin_end_dp ?: 0
-        }
+        val isTenKey = position == KeyboardViewPagerAdapter.TEN_KEY_PAGE_POSITION
+        val defaultHeight = defaultHeightDp()
+        val heightPref = getHeightPref(isTenKey) ?: defaultHeight
+        val widthPref = getWidthPref(isTenKey) ?: 100
+        val marginBottomPref = getBottomMarginPref(isTenKey) ?: 0
+        val positionPref = getPositionPref(isTenKey)
+        val marginStartDpPref = getMarginStartPref(isTenKey) ?: 0
+        val marginEndDpPref = getMarginEndPref(isTenKey) ?: 0
 
         isRightAligned = positionPref
 
@@ -249,9 +244,7 @@ class KeyboardSettingFragment : Fragment() {
                     }
 
                     R.id.action_keyboard_size_direct_input -> {
-                        navigateSafely(
-                            R.id.action_keyboardSettingFragment_to_keyboardSizeDirectInputFragment
-                        )
+                        navigateSafely(directInputActionId)
                         true
                     }
 
@@ -331,28 +324,14 @@ class KeyboardSettingFragment : Fragment() {
                     if (gestureStarted && gestureGeneration == previewGeneration) {
                         val lp = binding.keyboardContainer.layoutParams as ConstraintLayout.LayoutParams
                         val currentPage = binding.keyboardViewPager.currentItem
+                        val isTenKey = currentPage == KeyboardViewPagerAdapter.TEN_KEY_PAGE_POSITION
                         if (lp.bottomMargin != initialBottomMarginPx) {
-                            val value = lp.bottomMargin
-                            if (currentPage == KeyboardViewPagerAdapter.TEN_KEY_PAGE_POSITION) {
-                                appPreference.keyboard_vertical_margin_bottom = value
-                            } else {
-                                appPreference.qwerty_keyboard_vertical_margin_bottom = value
-                            }
+                            setBottomMarginPref(isTenKey, lp.bottomMargin)
                         }
                         if (isRightAligned && lp.marginEnd != initialMarginEndPx) {
-                            val value = (lp.marginEnd / density).roundToInt()
-                            if (currentPage == KeyboardViewPagerAdapter.TEN_KEY_PAGE_POSITION) {
-                                appPreference.keyboard_margin_end_dp = value
-                            } else {
-                                appPreference.qwerty_keyboard_margin_end_dp = value
-                            }
+                            setMarginEndPref(isTenKey, (lp.marginEnd / density).roundToInt())
                         } else if (!isRightAligned && lp.marginStart != initialMarginStartPx) {
-                            val value = (lp.marginStart / density).roundToInt()
-                            if (currentPage == KeyboardViewPagerAdapter.TEN_KEY_PAGE_POSITION) {
-                                appPreference.keyboard_margin_start_dp = value
-                            } else {
-                                appPreference.qwerty_keyboard_margin_start_dp = value
-                            }
+                            setMarginStartPref(isTenKey, (lp.marginStart / density).roundToInt())
                         }
                     }
                     if (gestureStarted) {
@@ -470,31 +449,20 @@ class KeyboardSettingFragment : Fragment() {
                     if (gestureStarted && gestureGeneration == previewGeneration) {
                         val lp = binding.keyboardContainer.layoutParams as ConstraintLayout.LayoutParams
                         val currentPage = binding.keyboardViewPager.currentItem
+                        val isTenKey = currentPage == KeyboardViewPagerAdapter.TEN_KEY_PAGE_POSITION
                         if ((edge == ResizeEdge.TOP || edge == ResizeEdge.BOTTOM) && lp.height != initialHeight) {
-                            val value = (lp.height / density).roundToInt()
-                            if (currentPage == KeyboardViewPagerAdapter.TEN_KEY_PAGE_POSITION) {
-                                appPreference.keyboard_height = value
-                            } else {
-                                appPreference.qwerty_keyboard_height = value
-                            }
+                            setHeightPref(isTenKey, (lp.height / density).roundToInt())
                         }
                         if (edge == ResizeEdge.BOTTOM && lp.bottomMargin != initialBottomMargin) {
-                            val value = lp.bottomMargin
-                            if (currentPage == KeyboardViewPagerAdapter.TEN_KEY_PAGE_POSITION) {
-                                appPreference.keyboard_vertical_margin_bottom = value
-                            } else {
-                                appPreference.qwerty_keyboard_vertical_margin_bottom = value
-                            }
+                            setBottomMarginPref(isTenKey, lp.bottomMargin)
                         }
                         if ((edge == ResizeEdge.LEFT || edge == ResizeEdge.RIGHT) && lp.width != initialWidth) {
-                            val value = KeyboardPreviewGeometry.percentForWidth(
-                                lp.width, resources.displayMetrics.widthPixels
+                            setWidthPref(
+                                isTenKey,
+                                KeyboardPreviewGeometry.percentForWidth(
+                                    lp.width, resources.displayMetrics.widthPixels
+                                )
                             )
-                            if (currentPage == KeyboardViewPagerAdapter.TEN_KEY_PAGE_POSITION) {
-                                appPreference.keyboard_width = value
-                            } else {
-                                appPreference.qwerty_keyboard_width = value
-                            }
                         }
                     }
                     if (gestureStarted) {
@@ -523,44 +491,124 @@ class KeyboardSettingFragment : Fragment() {
     private fun setupKeyboardPositionButton() {
         binding.keyboardPositionButton.setOnClickListener {
             isRightAligned = !isRightAligned
-            val currentPage = binding.keyboardViewPager.currentItem
+            val isTenKey = binding.keyboardViewPager.currentItem == KeyboardViewPagerAdapter.TEN_KEY_PAGE_POSITION
             previewGeneration++
-            if (currentPage == KeyboardViewPagerAdapter.TEN_KEY_PAGE_POSITION) {
-                appPreference.keyboard_position = isRightAligned
-            } else {
-                appPreference.qwerty_keyboard_position = isRightAligned
-            }
+            setPositionPref(isTenKey, isRightAligned)
             updateKeyboardAlignment()
         }
     }
 
     private fun setupResetButton() {
         binding.resetLayoutButton.setOnClickListener {
-            val currentPage = binding.keyboardViewPager.currentItem
+            val isTenKey = binding.keyboardViewPager.currentItem == KeyboardViewPagerAdapter.TEN_KEY_PAGE_POSITION
             previewGeneration++
-
-            if (currentPage == KeyboardViewPagerAdapter.TEN_KEY_PAGE_POSITION) {
-                appPreference.keyboard_height = 245
-                appPreference.keyboard_width = 100
-                appPreference.keyboard_vertical_margin_bottom = 0
-                appPreference.keyboard_position = true
-
-                // 追加: 左右 margin も reset
-                appPreference.keyboard_margin_start_dp = 0
-                appPreference.keyboard_margin_end_dp = 0
-            } else {
-                appPreference.qwerty_keyboard_height = 245
-                appPreference.qwerty_keyboard_width = 100
-                appPreference.qwerty_keyboard_vertical_margin_bottom = 0
-                appPreference.qwerty_keyboard_position = true
-
-                // 追加: 左右 margin も reset
-                appPreference.qwerty_keyboard_margin_start_dp = 0
-                appPreference.qwerty_keyboard_margin_end_dp = 0
-            }
+            setHeightPref(isTenKey, defaultHeightDp())
+            setWidthPref(isTenKey, 100)
+            setBottomMarginPref(isTenKey, 0)
+            setPositionPref(isTenKey, true)
+            setMarginStartPref(isTenKey, 0)
+            setMarginEndPref(isTenKey, 0)
 
             applyCurrentPageDimensions()
             updateKeyboardAlignment()
+        }
+    }
+
+    private fun defaultHeightDp(): Int = if (isLandscape) 220 else 245
+
+    private fun getHeightPref(isTenKey: Boolean): Int? = when {
+        isLandscape && isTenKey -> appPreference.keyboard_height_landscape
+        isLandscape -> appPreference.qwerty_keyboard_height_landscape
+        isTenKey -> appPreference.keyboard_height
+        else -> appPreference.qwerty_keyboard_height
+    }
+
+    private fun setHeightPref(isTenKey: Boolean, value: Int) {
+        when {
+            isLandscape && isTenKey -> appPreference.keyboard_height_landscape = value
+            isLandscape -> appPreference.qwerty_keyboard_height_landscape = value
+            isTenKey -> appPreference.keyboard_height = value
+            else -> appPreference.qwerty_keyboard_height = value
+        }
+    }
+
+    private fun getWidthPref(isTenKey: Boolean): Int? = when {
+        isLandscape && isTenKey -> appPreference.keyboard_width_landscape
+        isLandscape -> appPreference.qwerty_keyboard_width_landscape
+        isTenKey -> appPreference.keyboard_width
+        else -> appPreference.qwerty_keyboard_width
+    }
+
+    private fun setWidthPref(isTenKey: Boolean, value: Int) {
+        when {
+            isLandscape && isTenKey -> appPreference.keyboard_width_landscape = value
+            isLandscape -> appPreference.qwerty_keyboard_width_landscape = value
+            isTenKey -> appPreference.keyboard_width = value
+            else -> appPreference.qwerty_keyboard_width = value
+        }
+    }
+
+    private fun getBottomMarginPref(isTenKey: Boolean): Int? = when {
+        isLandscape && isTenKey -> appPreference.keyboard_vertical_margin_bottom_landscape
+        isLandscape -> appPreference.qwerty_keyboard_vertical_margin_bottom_landscape
+        isTenKey -> appPreference.keyboard_vertical_margin_bottom
+        else -> appPreference.qwerty_keyboard_vertical_margin_bottom
+    }
+
+    private fun setBottomMarginPref(isTenKey: Boolean, value: Int) {
+        when {
+            isLandscape && isTenKey -> appPreference.keyboard_vertical_margin_bottom_landscape = value
+            isLandscape -> appPreference.qwerty_keyboard_vertical_margin_bottom_landscape = value
+            isTenKey -> appPreference.keyboard_vertical_margin_bottom = value
+            else -> appPreference.qwerty_keyboard_vertical_margin_bottom = value
+        }
+    }
+
+    private fun getPositionPref(isTenKey: Boolean): Boolean = when {
+        isLandscape && isTenKey -> appPreference.keyboard_position_landscape ?: true
+        isLandscape -> appPreference.qwerty_keyboard_position_landscape ?: true
+        isTenKey -> appPreference.keyboard_position ?: true
+        else -> appPreference.qwerty_keyboard_position ?: true
+    }
+
+    private fun setPositionPref(isTenKey: Boolean, value: Boolean) {
+        when {
+            isLandscape && isTenKey -> appPreference.keyboard_position_landscape = value
+            isLandscape -> appPreference.qwerty_keyboard_position_landscape = value
+            isTenKey -> appPreference.keyboard_position = value
+            else -> appPreference.qwerty_keyboard_position = value
+        }
+    }
+
+    private fun getMarginStartPref(isTenKey: Boolean): Int? = when {
+        isLandscape && isTenKey -> appPreference.keyboard_margin_start_dp_landscape
+        isLandscape -> appPreference.qwerty_keyboard_margin_start_dp_landscape
+        isTenKey -> appPreference.keyboard_margin_start_dp
+        else -> appPreference.qwerty_keyboard_margin_start_dp
+    }
+
+    private fun setMarginStartPref(isTenKey: Boolean, value: Int) {
+        when {
+            isLandscape && isTenKey -> appPreference.keyboard_margin_start_dp_landscape = value
+            isLandscape -> appPreference.qwerty_keyboard_margin_start_dp_landscape = value
+            isTenKey -> appPreference.keyboard_margin_start_dp = value
+            else -> appPreference.qwerty_keyboard_margin_start_dp = value
+        }
+    }
+
+    private fun getMarginEndPref(isTenKey: Boolean): Int? = when {
+        isLandscape && isTenKey -> appPreference.keyboard_margin_end_dp_landscape
+        isLandscape -> appPreference.qwerty_keyboard_margin_end_dp_landscape
+        isTenKey -> appPreference.keyboard_margin_end_dp
+        else -> appPreference.qwerty_keyboard_margin_end_dp
+    }
+
+    private fun setMarginEndPref(isTenKey: Boolean, value: Int) {
+        when {
+            isLandscape && isTenKey -> appPreference.keyboard_margin_end_dp_landscape = value
+            isLandscape -> appPreference.qwerty_keyboard_margin_end_dp_landscape = value
+            isTenKey -> appPreference.keyboard_margin_end_dp = value
+            else -> appPreference.qwerty_keyboard_margin_end_dp = value
         }
     }
 
