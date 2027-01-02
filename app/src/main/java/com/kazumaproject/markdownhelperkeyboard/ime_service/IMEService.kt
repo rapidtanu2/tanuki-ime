@@ -33315,8 +33315,38 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         suggestions: List<Candidate>,
         mainView: MainLayoutBinding,
         fromPhysicalKeyboard: Boolean = false
+    ) = handleSpaceKeyClickCommon(
+        isFlick = isFlick,
+        insertString = insertString,
+        suggestions = suggestions,
+        mainView = mainView,
+        floatingBinding = null,
+        fromPhysicalKeyboard = fromPhysicalKeyboard,
+    )
+
+    private fun handleSpaceKeyClickFloating(
+        isFlick: Boolean,
+        insertString: String,
+        suggestions: List<Candidate>,
+        floatingKeyboardLayoutBinding: FloatingKeyboardLayoutBinding
+    ) = handleSpaceKeyClickCommon(
+        isFlick = isFlick,
+        insertString = insertString,
+        suggestions = suggestions,
+        mainView = null,
+        floatingBinding = floatingKeyboardLayoutBinding,
+        fromPhysicalKeyboard = false,
+    )
+
+    private fun handleSpaceKeyClickCommon(
+        isFlick: Boolean,
+        insertString: String,
+        suggestions: List<Candidate>,
+        mainView: MainLayoutBinding?,
+        floatingBinding: FloatingKeyboardLayoutBinding?,
+        fromPhysicalKeyboard: Boolean,
     ) {
-        if (!fromPhysicalKeyboard && !isDefaultRomajiHenkanMap && insertString.isNotEmpty() &&
+        if (mainView != null && !fromPhysicalKeyboard && !isDefaultRomajiHenkanMap && insertString.isNotEmpty() &&
             qwertyMode.value == TenKeyQWERTYMode.Custom && isCustomLayoutRomajiMode &&
             currentInputModeForSession == InputMode.ModeJapanese) {
             handleSpaceKeyClickInQWERTY(insertString, mainView, suggestions)
@@ -33327,81 +33357,40 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             resetFlagsKeySpace()
             return
         }
-        if (cycleFocusedBunsetsuCandidate(delta = 1)) {
-            resetFlagsKeySpace()
-            return
-        }
-
-        if (insertString.isNotBlank()) {
-            mainView.apply {
-                if (isGojuonSurface()) {
-                    when (currentTenkeyInputMode(this)) {
-                        InputMode.ModeJapanese -> if (suggestions.isNotEmpty()) handleJapaneseModeSpaceKey(
-                            this, suggestions, insertString
-                        )
-
-                        else -> setSpaceKeyActionEnglishAndNumberNotEmpty(insertString)
-                    }
-                } else {
-                    when (currentTenkeyInputMode(this)) {
-                        InputMode.ModeJapanese -> if (suggestions.isNotEmpty()) {
-                            if (bunsetsuSeparation == true) {
-                                handleJapaneseModeSpaceKeyWithBunsetsu(
-                                    this, suggestions, insertString
-                                )
-                            } else {
-                                handleJapaneseModeSpaceKey(
-                                    this, suggestions, insertString
-                                )
-                            }
-                        }
-
-                        else -> setSpaceKeyActionEnglishAndNumberNotEmpty(insertString)
-                    }
-                }
-            }
+        val cycled = if (floatingBinding != null) {
+            cycleFocusedBunsetsuCandidate(delta = 1, floatingBinding)
         } else {
-            if (stringInTail.get().isNotEmpty()) return
-            setSpaceKeyActionEnglishAndNumberEmpty(isFlick)
+            cycleFocusedBunsetsuCandidate(delta = 1)
         }
-        resetFlagsKeySpace()
-    }
-
-    private fun handleSpaceKeyClickFloating(
-        isFlick: Boolean,
-        insertString: String,
-        suggestions: List<Candidate>,
-        floatingKeyboardLayoutBinding: FloatingKeyboardLayoutBinding
-    ) {
-        clearZeroQueryAllState(refresh = false)
-        if (dispatchDirectSpaceIfNeeded()) {
-            resetFlagsKeySpace()
-            return
-        }
-        if (cycleFocusedBunsetsuCandidate(delta = 1, floatingKeyboardLayoutBinding)) {
+        if (cycled) {
             resetFlagsKeySpace()
             return
         }
 
         if (insertString.isNotBlank()) {
-            floatingKeyboardLayoutBinding.let {
-                when (currentFloatingKanaInputMode(it)) {
-                    InputMode.ModeJapanese -> {
-                        if (suggestions.isNotEmpty()) {
-                            if (bunsetsuSeparation == true) {
-                                handleJapaneseModeSpaceKeyWithBunsetsuFloating(
-                                    floatingKeyboardLayoutBinding, suggestions, insertString
-                                )
-                            } else {
-                                handleJapaneseModeSpaceKeyFloating(
-                                    floatingKeyboardLayoutBinding, suggestions, insertString
-                                )
-                            }
+            val inputMode = when {
+                floatingBinding != null -> currentFloatingKanaInputMode(floatingBinding)
+                mainView != null -> currentTenkeyInputMode(mainView)
+                else -> null
+            }
+            when (inputMode) {
+                InputMode.ModeJapanese -> if (suggestions.isNotEmpty()) {
+                    if (floatingBinding != null) {
+                        if (bunsetsuSeparation == true) {
+                            handleJapaneseModeSpaceKeyWithBunsetsuFloating(floatingBinding, suggestions, insertString)
+                        } else {
+                            handleJapaneseModeSpaceKeyFloating(floatingBinding, suggestions, insertString)
+                        }
+                    } else if (mainView != null) {
+                        if (!isGojuonSurface() && bunsetsuSeparation == true) {
+                            handleJapaneseModeSpaceKeyWithBunsetsu(mainView, suggestions, insertString)
+                        } else {
+                            handleJapaneseModeSpaceKey(mainView, suggestions, insertString)
                         }
                     }
-
-                    else -> setSpaceKeyActionEnglishAndNumberNotEmpty(insertString)
                 }
+
+                else -> setSpaceKeyActionEnglishAndNumberNotEmpty(insertString)
             }
         } else {
             if (stringInTail.get().isNotEmpty()) return
@@ -33800,58 +33789,40 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
     private fun handleNonEmptyInputEnterKey(
         suggestions: List<Candidate>, mainView: MainLayoutBinding, insertString: String,
         fromPhysicalKeyboard: Boolean = false
-    ) {
-        if (!fromPhysicalKeyboard) flushCustomScreenComposition()
-        if (dispatchDirectEnterIfNeeded()) return
-        if (commitExplicitUtilityCandidateOnEnter(suggestions, insertString)) return
-        if (commitBunsetsuConversionSession()) {
-            return
-        }
-        val inputMode = currentTenkeyInputMode(mainView)
-        when (inputMode) {
-            InputMode.ModeJapanese -> {
-                if (isHenkan.get()) {
-                    handleHenkanModeEnterKey(suggestions, inputMode, insertString)
-                } else {
-                    finishInputEnterKey()
-                    setCursorLeftAfterCommitPair(insertString)
-                }
-            }
-
-            else -> {
-                finishInputEnterKey()
-                setCursorLeftAfterCommitPair(insertString)
-            }
-        }
-    }
+    ) = handleNonEmptyInputEnterKeyCommon(
+        suggestions = suggestions,
+        insertString = insertString,
+        inputMode = currentTenkeyInputMode(mainView),
+        fromPhysicalKeyboard = fromPhysicalKeyboard,
+    )
 
     private fun handleNonEmptyInputEnterKeyFloating(
         suggestions: List<Candidate>,
         floatingKeyboardLayoutBinding: FloatingKeyboardLayoutBinding,
         insertString: String
+    ) = handleNonEmptyInputEnterKeyCommon(
+        suggestions = suggestions,
+        insertString = insertString,
+        inputMode = currentFloatingKanaInputMode(floatingKeyboardLayoutBinding),
+        fromPhysicalKeyboard = false,
+    )
+
+    private fun handleNonEmptyInputEnterKeyCommon(
+        suggestions: List<Candidate>,
+        insertString: String,
+        inputMode: InputMode,
+        fromPhysicalKeyboard: Boolean,
     ) {
-        flushCustomScreenComposition()
+        if (!fromPhysicalKeyboard) flushCustomScreenComposition()
         if (dispatchDirectEnterIfNeeded()) return
         if (commitExplicitUtilityCandidateOnEnter(suggestions, insertString)) return
-        if (commitBunsetsuConversionSession()) {
-            return
-        }
-        floatingKeyboardLayoutBinding.apply {
-            when (val inputMode = currentFloatingKanaInputMode(this)) {
-                InputMode.ModeJapanese -> {
-                    if (isHenkan.get()) {
-                        handleHenkanModeEnterKey(suggestions, inputMode, insertString)
-                    } else {
-                        finishInputEnterKey()
-                        setCursorLeftAfterCommitPair(insertString)
-                    }
-                }
+        if (commitBunsetsuConversionSession()) return
 
-                else -> {
-                    finishInputEnterKey()
-                    setCursorLeftAfterCommitPair(insertString)
-                }
-            }
+        if (inputMode == InputMode.ModeJapanese && isHenkan.get()) {
+            handleHenkanModeEnterKey(suggestions, inputMode, insertString)
+        } else {
+            finishInputEnterKey()
+            setCursorLeftAfterCommitPair(insertString)
         }
     }
 
@@ -33935,68 +33906,39 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         setEnterKeyAction(suggestions, currentInputMode, insertString)
     }
 
-    private fun handleEmptyInputEnterKey(mainView: MainLayoutBinding) {
-        clearZeroQueryAllState(refresh = false)
-        if (dispatchDirectEnterIfNeeded(editorFacing = true)) {
-            refreshCandidateStripContent(
-                candidatesShown = false,
-                resetCandidateTabSelection = candidateTabVisibility == true
-            )
-            setDrawableToEnterKeyCorrespondingToImeOptions(mainView)
-            return
-        }
-        if (stringInTail.get().isNotEmpty()) {
-            finishComposingText()
-            setComposingText("", 0)
-            stringInTail.set("")
-        } else {
-            setEnterKeyPress()
-            isHenkan.set(false)
-            henkanPressedWithBunsetsuDetect = false
-            suggestionClickNum = 0
-            suggestionAdapter?.updateHighlightPosition(RecyclerView.NO_POSITION)
-            isFirstClickHasStringTail = false
-        }
-        refreshCandidateStripContent(
-            candidatesShown = false,
-            resetCandidateTabSelection = candidateTabVisibility == true
-        )
-        setDrawableToEnterKeyCorrespondingToImeOptions(mainView)
-    }
+    private fun handleEmptyInputEnterKey(mainView: MainLayoutBinding) =
+        handleEmptyInputEnterKeyCommon(mainView = mainView, floatingBinding = null, forceNewLine = false)
 
-    private fun forceNewLine(mainView: MainLayoutBinding) {
-        clearZeroQueryAllState(refresh = false)
-        if (dispatchDirectEnterIfNeeded()) {
-            refreshCandidateStripContent(
-                candidatesShown = false,
-                resetCandidateTabSelection = candidateTabVisibility == true
-            )
-            setDrawableToEnterKeyCorrespondingToImeOptions(mainView)
-            return
-        }
-        if (stringInTail.get().isNotEmpty()) {
-            finishComposingText()
-            setComposingText("", 0)
-            stringInTail.set("")
-        } else {
-            commitText("\n", 1)
-            isHenkan.set(false)
-            henkanPressedWithBunsetsuDetect = false
-            suggestionClickNum = 0
-            suggestionAdapter?.updateHighlightPosition(RecyclerView.NO_POSITION)
-            isFirstClickHasStringTail = false
-        }
-        refreshCandidateStripContent(
-            candidatesShown = false,
-            resetCandidateTabSelection = candidateTabVisibility == true
-        )
-        setDrawableToEnterKeyCorrespondingToImeOptions(mainView)
-    }
+    private fun forceNewLine(mainView: MainLayoutBinding) =
+        handleEmptyInputEnterKeyCommon(mainView = mainView, floatingBinding = null, forceNewLine = true)
 
-    private fun handleEmptyInputEnterKeyFloating(floatingKeyboardLayoutBinding: FloatingKeyboardLayoutBinding) {
+    private fun handleEmptyInputEnterKeyFloating(floatingKeyboardLayoutBinding: FloatingKeyboardLayoutBinding) =
+        handleEmptyInputEnterKeyCommon(mainView = null, floatingBinding = floatingKeyboardLayoutBinding, forceNewLine = false)
+
+    private fun handleEmptyInputEnterKeyCommon(
+        mainView: MainLayoutBinding?,
+        floatingBinding: FloatingKeyboardLayoutBinding?,
+        forceNewLine: Boolean,
+    ) {
+        val syncEnterDrawable: () -> Unit = {
+            if (floatingBinding != null) {
+                setDrawableToEnterKeyCorrespondingToImeOptionsFloating(floatingBinding)
+            } else if (mainView != null) {
+                refreshCandidateStripContent(
+                    candidatesShown = false,
+                    resetCandidateTabSelection = candidateTabVisibility == true
+                )
+                setDrawableToEnterKeyCorrespondingToImeOptions(mainView)
+            }
+        }
         clearZeroQueryAllState(refresh = false)
-        if (dispatchDirectEnterIfNeeded(editorFacing = true)) {
-            setDrawableToEnterKeyCorrespondingToImeOptionsFloating(floatingKeyboardLayoutBinding)
+        val handledDirect = if (forceNewLine) {
+            dispatchDirectEnterIfNeeded()
+        } else {
+            dispatchDirectEnterIfNeeded(editorFacing = true)
+        }
+        if (handledDirect) {
+            syncEnterDrawable()
             return
         }
         if (stringInTail.get().isNotEmpty()) {
@@ -34004,14 +33946,18 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             setComposingText("", 0)
             stringInTail.set("")
         } else {
-            setEnterKeyPress()
+            if (forceNewLine) {
+                commitText("\n", 1)
+            } else {
+                setEnterKeyPress()
+            }
             isHenkan.set(false)
             henkanPressedWithBunsetsuDetect = false
             suggestionClickNum = 0
             suggestionAdapter?.updateHighlightPosition(RecyclerView.NO_POSITION)
             isFirstClickHasStringTail = false
         }
-        setDrawableToEnterKeyCorrespondingToImeOptionsFloating(floatingKeyboardLayoutBinding)
+        syncEnterDrawable()
     }
 
     private fun editorEnterDrawable(): Drawable? {
@@ -34850,50 +34796,24 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         _dakutenPressed.value = true
         englishSpaceKeyPressed.set(false)
         if (insertString.isNotEmpty()) {
-            val insertPosition = insertString.last()
-            insertPosition.let { c ->
-                if (c.isHiragana()) {
-                    when (gestureType) {
-                        GestureType.Tap, GestureType.FlickBottom -> {
-                            c.getDakutenSmallChar()?.let { dakutenChar ->
-                                setStringBuilderForConvertStringInHiragana(
-                                    dakutenChar, sb, insertString
-                                )
-                            }
-                        }
-
-                        GestureType.FlickLeft -> {
-                            c.getDakutenFlickLeft()?.let { dakutenChar ->
-                                setStringBuilderForConvertStringInHiragana(
-                                    dakutenChar, sb, insertString
-                                )
-                            }
-                        }
-
-                        GestureType.FlickRight -> {
-                            c.getDakutenFlickRight()?.let { dakutenChar ->
-                                setStringBuilderForConvertStringInHiragana(
-                                    dakutenChar, sb, insertString
-                                )
-                            }
-                        }
-
-                        GestureType.FlickTop -> {
-                            c.getDakutenFlickTop()?.let { dakutenChar ->
-                                setStringBuilderForConvertStringInHiragana(
-                                    dakutenChar, sb, insertString
-                                )
-                            }
-                        }
-
-                        else -> {}
-                    }
+            val c = insertString.last()
+            if (c.isHiragana()) {
+                val dakutenChar = when (gestureType) {
+                    GestureType.Tap, GestureType.FlickBottom -> c.getDakutenSmallChar()
+                    GestureType.FlickLeft -> c.getDakutenFlickLeft()
+                    GestureType.FlickRight -> c.getDakutenFlickRight()
+                    GestureType.FlickTop -> c.getDakutenFlickTop()
+                    else -> null
+                }
+                dakutenChar?.let {
+                    setStringBuilderForConvertStringInHiragana(it, sb, insertString)
                 }
             }
-        } else {
-            if (!onKeyboardSwitchLongPressUp && qwertyMode.value != TenKeyQWERTYMode.Custom && tenkeyShowIMEButtonPreference == true) {
-                switchNextKeyboard()
-            }
+        } else if (!onKeyboardSwitchLongPressUp &&
+            qwertyMode.value != TenKeyQWERTYMode.Custom &&
+            tenkeyShowIMEButtonPreference == true
+        ) {
+            switchNextKeyboard()
         }
     }
 
@@ -34901,68 +34821,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         sb: StringBuilder,
         insertString: String,
         gestureType: GestureType
-    ) {
-        _dakutenPressed.value = true
-        englishSpaceKeyPressed.set(false)
-
-        if (insertString.isNotEmpty()) {
-            val insertPosition = insertString.last()
-            insertPosition.let { c ->
-                if (c.isHiragana()) {
-                    when (gestureType) {
-                        GestureType.Tap, GestureType.FlickBottom -> {
-                            c.getDakutenSmallChar()?.let { dakutenChar ->
-                                setStringBuilderForConvertStringInHiragana(
-                                    dakutenChar,
-                                    sb,
-                                    insertString
-                                )
-                            }
-                        }
-
-                        GestureType.FlickLeft -> {
-                            c.getDakutenFlickLeft()?.let { dakutenChar ->
-                                setStringBuilderForConvertStringInHiragana(
-                                    dakutenChar,
-                                    sb,
-                                    insertString
-                                )
-                            }
-                        }
-
-                        GestureType.FlickRight -> {
-                            c.getDakutenFlickRight()?.let { dakutenChar ->
-                                setStringBuilderForConvertStringInHiragana(
-                                    dakutenChar,
-                                    sb,
-                                    insertString
-                                )
-                            }
-                        }
-
-                        GestureType.FlickTop -> {
-                            c.getDakutenFlickTop()?.let { dakutenChar ->
-                                setStringBuilderForConvertStringInHiragana(
-                                    dakutenChar,
-                                    sb,
-                                    insertString
-                                )
-                            }
-                        }
-
-                        else -> {}
-                    }
-                }
-            }
-        } else {
-            if (!onKeyboardSwitchLongPressUp &&
-                qwertyMode.value != TenKeyQWERTYMode.Custom &&
-                tenkeyShowIMEButtonPreference == true
-            ) {
-                switchNextKeyboard()
-            }
-        }
-    }
+    ) = dakutenSmallLetter(sb, insertString, gestureType)
 
     // 2) 次のモードに切り替える関数
     fun switchNextKeyboard() {
@@ -35043,44 +34902,28 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
     }
 
     private fun smallBigLetterConversionEnglish(
-        sb: StringBuilder, insertString: String,
+        sb: StringBuilder,
+        insertString: String,
+        allowSwitchNext: Boolean = true,
     ) {
         _dakutenPressed.value = true
         englishSpaceKeyPressed.set(false)
 
         if (insertString.isNotEmpty()) {
-            val insertPosition = insertString.last()
-            insertPosition.let { c ->
-                if (!c.isHiragana()) {
-                    c.getDakutenSmallChar()?.let { dakutenChar ->
-                        setStringBuilderForConvertStringInHiragana(dakutenChar, sb, insertString)
-                    }
+            val c = insertString.last()
+            if (!c.isHiragana()) {
+                c.getDakutenSmallChar()?.let { dakutenChar ->
+                    setStringBuilderForConvertStringInHiragana(dakutenChar, sb, insertString)
                 }
             }
-        } else {
-            if (!onKeyboardSwitchLongPressUp && tenkeyShowIMEButtonPreference == true) {
-                switchNextKeyboard()
-            }
+        } else if (allowSwitchNext && !onKeyboardSwitchLongPressUp && tenkeyShowIMEButtonPreference == true) {
+            switchNextKeyboard()
         }
     }
 
     private fun smallBigLetterConversionEnglishFloating(
         sb: StringBuilder, insertString: String,
-    ) {
-        _dakutenPressed.value = true
-        englishSpaceKeyPressed.set(false)
-
-        if (insertString.isNotEmpty()) {
-            val insertPosition = insertString.last()
-            insertPosition.let { c ->
-                if (!c.isHiragana()) {
-                    c.getDakutenSmallChar()?.let { dakutenChar ->
-                        setStringBuilderForConvertStringInHiragana(dakutenChar, sb, insertString)
-                    }
-                }
-            }
-        }
-    }
+    ) = smallBigLetterConversionEnglish(sb, insertString, allowSwitchNext = false)
 
     private fun handleDakutenSmallLetterKeyCommon(
         sb: StringBuilder,
