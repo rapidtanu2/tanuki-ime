@@ -14069,233 +14069,17 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         gestureType: GestureType,
         suggestions: List<Candidate>,
         mainView: MainLayoutBinding
-    ) {
-        fever.begin()
-        try {
-        if (deferCursorInput { handleTapAndFlick(key, char, inputString.value, StringBuilder(), isFlick,
-                gestureType, suggestionAdapter?.suggestions.orEmpty(), mainView) }) return
-        if (key !in setOf(Key.NotSelected, Key.SideKeyCursorLeft, Key.SideKeyCursorRight)) endCursorSelectionForInput()
-        if (isKeyboardLayoutEditModeActive()) return
-        handleKeyReleaseFeedback()
-        if (deletedBuffer.isNotEmpty() && !selectMode.value && key != Key.SideKeyDelete) {
-            clearDeletedBuffer()
-            refreshEditHistoryUi()
-        } else if (deletedBuffer.isNotEmpty() && selectMode.value && key == Key.SideKeySpace) {
-            clearDeletedBufferWithoutResetLayout()
-            refreshEditHistoryUi()
-        }
-        when (key) {
-            Key.NotSelected -> {}
-            Key.SideKeyEnter -> {
-                if (insertString.isNotEmpty()) {
-                    handleNonEmptyInputEnterKey(suggestions, mainView, insertString)
-                } else {
-                    handleEmptyInputEnterKey(mainView)
-                }
-            }
-
-            Key.KeyDakutenSmall -> {
-                handleDakutenSmallLetterKey(
-                    sb = sb,
-                    isFlick = isFlick,
-                    char = char,
-                    insertString = insertString,
-                    mainView = mainView,
-                    gestureType = gestureType
-                )
-            }
-
-            Key.SideKeyCursorLeft -> {
-                if (!leftCursorKeyLongKeyPressed.get()) {
-                    if (moveFocusedBunsetsuSegment(delta = -1)) {
-                    } else {
-                        handleLeftCursor(gestureType, insertString)
-                    }
-                }
-                cancelLeftLongPress()
-            }
-
-            Key.SideKeyCursorRight -> {
-                if (!rightCursorKeyLongKeyPressed.get()) {
-                    if (moveFocusedBunsetsuSegment(delta = 1)) {
-                    } else {
-                        actionInRightKeyPressed(gestureType, insertString)
-                    }
-                }
-                cancelRightLongPress()
-            }
-
-            Key.SideKeyDelete -> {
-                if (!isFlick) {
-                    if (twoTouchInputEngine.isPending()) {
-                        twoTouchInputEngine.clear()
-                        setComposingText(insertString + stringInTail.get(), 1)
-                        return
-                    }
-                    if (!deleteKeyLongKeyPressed.get()) {
-                        handleDeleteKeyTap(insertString, suggestions)
-                    }
-                } else {
-                    when (gestureType) {
-                        GestureType.FlickLeft -> {
-                            if (isDeleteLeftFlickPreference == true) {
-                                deleteWordOrSymbolsBeforeCursor(insertString)
-                            }
-                        }
-
-                        GestureType.FlickTop -> {
-                            if (isDeleteUpFlickPreference == true) {
-                                deleteWordOrSymbolsAfterCursor(insertString)
-                            }
-                        }
-
-                        GestureType.FlickBottom -> {
-                            if (isDeleteDownFlickPreference == true) {
-                                undoLastHistoryEntry()
-                            }
-                        }
-
-                        else -> {}
-                    }
-                }
-                stopDeleteLongPress()
-            }
-
-            Key.SideKeyInputMode,
-            Key.SideKeyNumberMode -> Unit
-
-            Key.SideKeyImeSwitch -> {
-                if (!isFlick && !onKeyboardSwitchLongPressUp) switchNextKeyboard()
-            }
-
-            Key.SideKeyPreviousChar -> {
-                if (isGojuonSurface()) {
-                    when (currentTenkeyInputMode(mainView)) {
-                        is InputMode.ModeNumber -> Unit
-                        else -> if (!isFlick) setNextReturnInputCharacter(insertString)
-                    }
-                } else {
-                    when (currentTenkeyInputMode(mainView)) {
-                        is InputMode.ModeNumber -> if (!isFlick) setNextReturnInputCharacter(insertString)
-                        else -> Unit
-                    }
-                }
-            }
-
-            Key.SideKeySpace -> {
-                if (shouldSuppressSpaceConvertTapAfterLongPress()) {
-                    finishTenKeyCursorMoveModeAfterLongPressRelease()
-                    return
-                } else if (cursorMoveMode.value) {
-                    _cursorMoveMode.update { false }
-                } else {
-                    if (!isSpaceKeyLongPressed) {
-                        if (gestureType == GestureType.FlickLeft &&
-                            cycleFocusedBunsetsuCandidate(delta = -1)
-                        ) {
-                        } else if (gestureType == GestureType.FlickLeft &&
-                            (isGojuonSurface() || tenkeySpaceFlickPreference)
-                        ) {
-                            val isHankaku = hankakuPreference == true
-                            if (isHankaku) {
-                                handleSpaceKeyClick(false, insertString, suggestions, mainView)
-                            } else {
-                                handleSpaceKeyClick(true, insertString, suggestions, mainView)
-                            }
-                        } else {
-                            val isHankaku = hankakuPreference == true
-                            handleSpaceKeyClick(isHankaku, insertString, suggestions, mainView)
-                        }
-                    }
-                }
-                isSpaceKeyLongPressed = false
-            }
-
-            Key.SideKeySymbol -> {
-                vibrate()
-                val current = _keyboardSymbolViewState.value
-                _keyboardSymbolViewState.value = SymbolKeyboardState(
-                    isShown = !(current.isShown && current.mode == SymbolMode.SYMBOL),
-                    mode = SymbolMode.SYMBOL,
-                )
-                stringInTail.set("")
-                finishComposingText()
-                setComposingText("", 0)
-            }
-
-            else -> {
-                /** 選択モード **/
-                if (selectMode.value) {
-                    when (key) {
-                        /** コピー **/
-                        Key.KeyA -> {
-                            copyAction()
-                        }
-                        /** 切り取り **/
-                        Key.KeySA -> {
-                            cutAction()
-                        }
-                        /** 全て選択 **/
-                        Key.KeyMA -> {
-                            selectAllText()
-                        }
-
-                        /** 共有 **/
-                        Key.KeyRA -> {
-                            shareSelectedTextAction()
-                        }
-                        /** その他 **/
-                        else -> {
-
-                        }
-                    }
-                } else {
-                    if (!isFlick &&
-                        tenkeyTwoTouchInputPreference &&
-                        currentInputModeForSession == InputMode.ModeJapanese
-                    ) {
-                        when (val result = twoTouchInputEngine.handleKey(key)) {
-                            is TwoTouchInputEngine.Result.Pending -> {
-                                setComposingText(insertString + result.previewHint + stringInTail.get(), 1)
-                            }
-                            is TwoTouchInputEngine.Result.OutputChar -> {
-                                handleFlick(result.char, insertString, sb, mainView)
-                            }
-                            TwoTouchInputEngine.Result.DakutenToggle -> {
-                                handleDakutenSmallLetterKey(
-                                    sb = sb,
-                                    isFlick = true,
-                                    char = '゛',
-                                    insertString = insertString,
-                                    mainView = mainView,
-                                    gestureType = GestureType.FlickLeft
-                                )
-                            }
-                            TwoTouchInputEngine.Result.HandakutenToggle -> {
-                                handleDakutenSmallLetterKey(
-                                    sb = sb,
-                                    isFlick = true,
-                                    char = '゜',
-                                    insertString = insertString,
-                                    mainView = mainView,
-                                    gestureType = GestureType.FlickRight
-                                )
-                            }
-                            TwoTouchInputEngine.Result.Unhandled -> {
-                                handleTap(char, insertString, sb, mainView)
-                            }
-                        }
-                    } else if (isFlick) {
-                        handleFlick(char, insertString, sb, mainView)
-                    } else {
-                        handleTap(char, insertString, sb, mainView)
-                    }
-                }
-            }
-        }
-
-        } finally { fever.end() }
-    }
+    ) = handleTapAndFlickCommon(
+        key = key,
+        char = char,
+        insertString = insertString,
+        sb = sb,
+        isFlick = isFlick,
+        gestureType = gestureType,
+        suggestions = suggestions,
+        mainView = mainView,
+        floatingBinding = null,
+    )
 
     private fun handleTapAndFlickFloating(
         key: Key,
@@ -14306,11 +14090,37 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         gestureType: GestureType,
         suggestions: List<Candidate>,
         floatingKeyboardLayoutBinding: FloatingKeyboardLayoutBinding
+    ) = handleTapAndFlickCommon(
+        key = key,
+        char = char,
+        insertString = insertString,
+        sb = sb,
+        isFlick = isFlick,
+        gestureType = gestureType,
+        suggestions = suggestions,
+        mainView = null,
+        floatingBinding = floatingKeyboardLayoutBinding,
+    )
+
+    private fun handleTapAndFlickCommon(
+        key: Key,
+        char: Char?,
+        insertString: String,
+        sb: StringBuilder,
+        isFlick: Boolean,
+        gestureType: GestureType,
+        suggestions: List<Candidate>,
+        mainView: MainLayoutBinding?,
+        floatingBinding: FloatingKeyboardLayoutBinding?,
     ) {
         fever.begin()
         try {
-        if (deferCursorInput { handleTapAndFlickFloating(key, char, inputString.value, StringBuilder(), isFlick,
-                gestureType, suggestionAdapter?.suggestions.orEmpty(), floatingKeyboardLayoutBinding) }) return
+        if (deferCursorInput {
+                handleTapAndFlickCommon(
+                    key, char, inputString.value, StringBuilder(), isFlick,
+                    gestureType, suggestionAdapter?.suggestions.orEmpty(), mainView, floatingBinding
+                )
+            }) return
         if (key !in setOf(Key.NotSelected, Key.SideKeyCursorLeft, Key.SideKeyCursorRight)) endCursorSelectionForInput()
         if (isKeyboardLayoutEditModeActive()) return
         handleKeyReleaseFeedback()
@@ -14324,30 +14134,41 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         when (key) {
             Key.NotSelected -> {}
             Key.SideKeyEnter -> {
-                if (insertString.isNotEmpty()) {
-                    handleNonEmptyInputEnterKeyFloating(
-                        suggestions, floatingKeyboardLayoutBinding, insertString
-                    )
-                } else {
-                    handleEmptyInputEnterKeyFloating(floatingKeyboardLayoutBinding)
+                if (floatingBinding != null) {
+                    if (insertString.isNotEmpty()) {
+                        handleNonEmptyInputEnterKeyFloating(suggestions, floatingBinding, insertString)
+                    } else {
+                        handleEmptyInputEnterKeyFloating(floatingBinding)
+                    }
+                } else if (mainView != null) {
+                    if (insertString.isNotEmpty()) {
+                        handleNonEmptyInputEnterKey(suggestions, mainView, insertString)
+                    } else {
+                        handleEmptyInputEnterKey(mainView)
+                    }
                 }
             }
 
             Key.KeyDakutenSmall -> {
-                handleDakutenSmallLetterKeyFloating(
+                handleDakutenSmallLetterKeyCommon(
                     sb = sb,
                     isFlick = isFlick,
                     char = char,
                     insertString = insertString,
-                    floatingKeyboardLayoutBinding = floatingKeyboardLayoutBinding,
-                    gestureType = gestureType
+                    mainView = mainView,
+                    floatingBinding = floatingBinding,
+                    gestureType = gestureType,
                 )
             }
 
             Key.SideKeyCursorLeft -> {
                 if (!leftCursorKeyLongKeyPressed.get()) {
-                    if (moveFocusedBunsetsuSegment(delta = -1, floatingKeyboardLayoutBinding)) {
+                    val moved = if (floatingBinding != null) {
+                        moveFocusedBunsetsuSegment(delta = -1, floatingBinding)
                     } else {
+                        moveFocusedBunsetsuSegment(delta = -1)
+                    }
+                    if (!moved) {
                         handleLeftCursor(gestureType, insertString)
                     }
                 }
@@ -14356,8 +14177,12 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
 
             Key.SideKeyCursorRight -> {
                 if (!rightCursorKeyLongKeyPressed.get()) {
-                    if (moveFocusedBunsetsuSegment(delta = 1, floatingKeyboardLayoutBinding)) {
+                    val moved = if (floatingBinding != null) {
+                        moveFocusedBunsetsuSegment(delta = 1, floatingBinding)
                     } else {
+                        moveFocusedBunsetsuSegment(delta = 1)
+                    }
+                    if (!moved) {
                         actionInRightKeyPressed(gestureType, insertString)
                     }
                 }
@@ -14408,13 +14233,18 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             }
 
             Key.SideKeyPreviousChar -> {
+                val inputMode = when {
+                    floatingBinding != null -> currentFloatingKanaInputMode(floatingBinding)
+                    mainView != null -> currentTenkeyInputMode(mainView)
+                    else -> null
+                }
                 if (isGojuonSurface()) {
-                    when (currentFloatingKanaInputMode(floatingKeyboardLayoutBinding)) {
-                        is InputMode.ModeNumber -> Unit
+                    when (inputMode) {
+                        is InputMode.ModeNumber, null -> Unit
                         else -> if (!isFlick) setNextReturnInputCharacter(insertString)
                     }
                 } else {
-                    when (currentFloatingKanaInputMode(floatingKeyboardLayoutBinding)) {
+                    when (inputMode) {
                         is InputMode.ModeNumber -> if (!isFlick) setNextReturnInputCharacter(insertString)
                         else -> Unit
                     }
@@ -14429,27 +14259,30 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
                     _cursorMoveMode.update { false }
                 } else {
                     if (!isSpaceKeyLongPressed) {
-                        if (gestureType == GestureType.FlickLeft &&
-                            cycleFocusedBunsetsuCandidate(delta = -1, floatingKeyboardLayoutBinding)
-                        ) {
-                        } else if (gestureType == GestureType.FlickLeft &&
-                            (isGojuonSurface() || tenkeySpaceFlickPreference)
-                        ) {
-                            val isHankaku = hankakuPreference == true
-                            if (isHankaku) {
-                                handleSpaceKeyClickFloating(
-                                    false, insertString, suggestions, floatingKeyboardLayoutBinding
-                                )
+                        val cycled = if (gestureType == GestureType.FlickLeft) {
+                            if (floatingBinding != null) {
+                                cycleFocusedBunsetsuCandidate(delta = -1, floatingBinding)
                             } else {
-                                handleSpaceKeyClickFloating(
-                                    true, insertString, suggestions, floatingKeyboardLayoutBinding
-                                )
+                                cycleFocusedBunsetsuCandidate(delta = -1)
                             }
                         } else {
+                            false
+                        }
+                        if (!cycled) {
                             val isHankaku = hankakuPreference == true
-                            handleSpaceKeyClickFloating(
-                                isHankaku, insertString, suggestions, floatingKeyboardLayoutBinding
-                            )
+                            val targetHankaku = if (
+                                gestureType == GestureType.FlickLeft &&
+                                (isGojuonSurface() || tenkeySpaceFlickPreference)
+                            ) {
+                                !isHankaku
+                            } else {
+                                isHankaku
+                            }
+                            if (floatingBinding != null) {
+                                handleSpaceKeyClickFloating(targetHankaku, insertString, suggestions, floatingBinding)
+                            } else if (mainView != null) {
+                                handleSpaceKeyClick(targetHankaku, insertString, suggestions, mainView)
+                            }
                         }
                     }
                 }
@@ -14469,30 +14302,13 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             }
 
             else -> {
-                /** 選択モード **/
                 if (selectMode.value) {
                     when (key) {
-                        /** コピー **/
-                        Key.KeyA -> {
-                            copyAction()
-                        }
-                        /** 切り取り **/
-                        Key.KeySA -> {
-                            cutAction()
-                        }
-                        /** 全て選択 **/
-                        Key.KeyMA -> {
-                            selectAllText()
-                        }
-
-                        /** 共有 **/
-                        Key.KeyRA -> {
-                            shareSelectedTextAction()
-                        }
-                        /** その他 **/
-                        else -> {
-
-                        }
+                        Key.KeyA -> copyAction()
+                        Key.KeySA -> cutAction()
+                        Key.KeyMA -> selectAllText()
+                        Key.KeyRA -> shareSelectedTextAction()
+                        else -> {}
                     }
                 } else {
                     if (!isFlick &&
@@ -14504,36 +14320,38 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
                                 setComposingText(insertString + result.previewHint + stringInTail.get(), 1)
                             }
                             is TwoTouchInputEngine.Result.OutputChar -> {
-                                handleFlickFloating(result.char, insertString, sb, floatingKeyboardLayoutBinding)
+                                handleFlickCommon(result.char, insertString, sb)
                             }
                             TwoTouchInputEngine.Result.DakutenToggle -> {
-                                handleDakutenSmallLetterKeyFloating(
+                                handleDakutenSmallLetterKeyCommon(
                                     sb = sb,
                                     isFlick = true,
                                     char = '゛',
                                     insertString = insertString,
-                                    floatingKeyboardLayoutBinding = floatingKeyboardLayoutBinding,
-                                    gestureType = GestureType.FlickLeft
+                                    mainView = mainView,
+                                    floatingBinding = floatingBinding,
+                                    gestureType = GestureType.FlickLeft,
                                 )
                             }
                             TwoTouchInputEngine.Result.HandakutenToggle -> {
-                                handleDakutenSmallLetterKeyFloating(
+                                handleDakutenSmallLetterKeyCommon(
                                     sb = sb,
                                     isFlick = true,
                                     char = '゜',
                                     insertString = insertString,
-                                    floatingKeyboardLayoutBinding = floatingKeyboardLayoutBinding,
-                                    gestureType = GestureType.FlickRight
+                                    mainView = mainView,
+                                    floatingBinding = floatingBinding,
+                                    gestureType = GestureType.FlickRight,
                                 )
                             }
                             TwoTouchInputEngine.Result.Unhandled -> {
-                                handleTapFloating(char, insertString, sb, floatingKeyboardLayoutBinding)
+                                handleTapCommon(char, insertString, sb, checkDirectText = floatingBinding == null)
                             }
                         }
                     } else if (isFlick) {
-                        handleFlickFloating(char, insertString, sb, floatingKeyboardLayoutBinding)
+                        handleFlickCommon(char, insertString, sb)
                     } else {
-                        handleTapFloating(char, insertString, sb, floatingKeyboardLayoutBinding)
+                        handleTapCommon(char, insertString, sb, checkDirectText = floatingBinding == null)
                     }
                 }
             }
@@ -14544,77 +14362,33 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
 
     private fun handleFlick(
         char: Char?, insertString: String, sb: StringBuilder, _mainView: MainLayoutBinding
-    ) {
-        if (char != null) fever.noteCharacter()
-        if (isHenkan.get()) {
-            commitCurrentHenkanForNewInput()
-            char?.let {
-                sendCharFlick(
-                    charToSend = it, insertString = "", sb = sb
-                )
-            }
-            isContinuousTapInputEnabled.set(true)
-            lastFlickConvertedNextHiragana.set(true)
-        } else {
-            char?.let {
-                sendCharFlick(
-                    charToSend = it, insertString = insertString, sb = sb
-                )
-            }
-            isContinuousTapInputEnabled.set(true)
-            lastFlickConvertedNextHiragana.set(true)
-        }
-    }
+    ) = handleFlickCommon(char, insertString, sb)
 
     private fun handleFlickFloating(
         char: Char?,
         insertString: String,
         sb: StringBuilder,
         _floatingKeyboardLayoutBinding: FloatingKeyboardLayoutBinding
-    ) {
+    ) = handleFlickCommon(char, insertString, sb)
+
+    private fun handleFlickCommon(char: Char?, insertString: String, sb: StringBuilder) {
         if (char != null) fever.noteCharacter()
-        if (isHenkan.get()) {
+        val effectiveInsert = if (isHenkan.get()) {
             commitCurrentHenkanForNewInput()
-            char?.let {
-                sendCharFlick(
-                    charToSend = it, insertString = "", sb = sb
-                )
-            }
-            isContinuousTapInputEnabled.set(true)
-            lastFlickConvertedNextHiragana.set(true)
+            ""
         } else {
-            char?.let {
-                sendCharFlick(
-                    charToSend = it, insertString = insertString, sb = sb
-                )
-            }
-            isContinuousTapInputEnabled.set(true)
-            lastFlickConvertedNextHiragana.set(true)
+            insertString
         }
+        char?.let {
+            sendCharFlick(charToSend = it, insertString = effectiveInsert, sb = sb)
+        }
+        isContinuousTapInputEnabled.set(true)
+        lastFlickConvertedNextHiragana.set(true)
     }
 
     private fun handleTap(
         char: Char?, insertString: String, sb: StringBuilder, _mainView: MainLayoutBinding
-    ) {
-        if (char != null) fever.noteCharacter()
-        char?.let {
-            if (dispatchDirectTextIfNeeded(it.toString())) return
-        }
-        if (isHenkan.get()) {
-            commitCurrentHenkanForNewInput()
-            char?.let {
-                sendCharTap(
-                    charToSend = it, insertString = "", sb = sb
-                )
-            }
-        } else {
-            char?.let {
-                sendCharTap(
-                    charToSend = it, insertString = insertString, sb = sb
-                )
-            }
-        }
-    }
+    ) = handleTapCommon(char, insertString, sb, checkDirectText = true)
 
     private fun Char.toRomajiQwertyOutputChar(): Char {
         return toRomajiQwertyOutputChar(
@@ -14648,36 +14422,43 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         insertString: String,
         sb: StringBuilder,
         _floatingKeyboardLayoutBinding: FloatingKeyboardLayoutBinding
+    ) = handleTapCommon(char, insertString, sb, checkDirectText = false)
+
+    private fun handleTapCommon(
+        char: Char?,
+        insertString: String,
+        sb: StringBuilder,
+        checkDirectText: Boolean,
     ) {
         if (char != null) fever.noteCharacter()
-        if (isHenkan.get()) {
+        if (checkDirectText) {
+            char?.let {
+                if (dispatchDirectTextIfNeeded(it.toString())) return
+            }
+        }
+        val effectiveInsert = if (isHenkan.get()) {
             commitCurrentHenkanForNewInput()
-            char?.let {
-                sendCharTap(
-                    charToSend = it, insertString = "", sb = sb
-                )
-            }
+            ""
         } else {
-            char?.let {
-                sendCharTap(
-                    charToSend = it, insertString = insertString, sb = sb
-                )
-            }
+            insertString
+        }
+        char?.let {
+            sendCharTap(charToSend = it, insertString = effectiveInsert, sb = sb)
         }
     }
 
-    private fun handleLongPress(
-        key: Key
-    ) {
-        if (deferCursorInput { handleLongPress(key) }) return
+    private fun handleLongPress(key: Key) = handleLongPressCommon(key, isFloating = false)
+
+    private fun handleLongPressFloating(key: Key) = handleLongPressCommon(key, isFloating = true)
+
+    private fun handleLongPressCommon(key: Key, isFloating: Boolean) {
+        if (deferCursorInput { handleLongPressCommon(key, isFloating) }) return
         if (key !in setOf(Key.NotSelected, Key.SideKeyCursorLeft, Key.SideKeyCursorRight)) endCursorSelectionForInput()
         if (isKeyboardLayoutEditModeActive()) return
         when (key) {
             Key.SideKeyImeSwitch -> showListPopup()
-            Key.NotSelected -> {}
-            Key.SideKeyEnter -> {}
             Key.KeyDakutenSmall -> {
-                if (tenkeyShowIMEButtonPreference == true) {
+                if (isFloating || tenkeyShowIMEButtonPreference == true) {
                     showListPopup()
                 }
             }
@@ -14685,87 +14466,22 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             Key.SideKeyCursorLeft -> {
                 handleLeftLongPress()
                 leftCursorKeyLongKeyPressed.set(true)
-                if (selectMode.value) {
-                    clearDeletedBufferWithoutResetLayout()
-                } else {
-                    clearDeletedBuffer()
-                }
+                if (selectMode.value) clearDeletedBufferWithoutResetLayout() else clearDeletedBuffer()
                 refreshEditHistoryUi()
             }
 
             Key.SideKeyCursorRight -> {
                 handleRightLongPress()
                 rightCursorKeyLongKeyPressed.set(true)
-                if (selectMode.value) {
-                    clearDeletedBufferWithoutResetLayout()
-                } else {
-                    clearDeletedBuffer()
-                }
+                if (selectMode.value) clearDeletedBufferWithoutResetLayout() else clearDeletedBuffer()
                 refreshEditHistoryUi()
             }
 
-            Key.SideKeyDelete -> {
-                handleDeleteLongPress()
-            }
-
-            Key.SideKeyInputMode -> {}
-            Key.SideKeyPreviousChar -> {}
+            Key.SideKeyDelete -> handleDeleteLongPress()
             Key.SideKeySpace -> {
-                handleSpaceLongAction()
+                if (isFloating) handleSpaceLongActionFloating() else handleSpaceLongAction()
             }
 
-            Key.SideKeySymbol -> {}
-            else -> {}
-        }
-    }
-
-    private fun handleLongPressFloating(
-        key: Key
-    ) {
-        if (deferCursorInput { handleLongPressFloating(key) }) return
-        if (key !in setOf(Key.NotSelected, Key.SideKeyCursorLeft, Key.SideKeyCursorRight)) endCursorSelectionForInput()
-        if (isKeyboardLayoutEditModeActive()) return
-        when (key) {
-            Key.SideKeyImeSwitch -> showListPopup()
-            Key.NotSelected -> {}
-            Key.SideKeyEnter -> {}
-            Key.KeyDakutenSmall -> {
-                showListPopup()
-            }
-
-            Key.SideKeyCursorLeft -> {
-                handleLeftLongPress()
-                leftCursorKeyLongKeyPressed.set(true)
-                if (selectMode.value) {
-                    clearDeletedBufferWithoutResetLayout()
-                } else {
-                    clearDeletedBuffer()
-                }
-                refreshEditHistoryUi()
-            }
-
-            Key.SideKeyCursorRight -> {
-                handleRightLongPress()
-                rightCursorKeyLongKeyPressed.set(true)
-                if (selectMode.value) {
-                    clearDeletedBufferWithoutResetLayout()
-                } else {
-                    clearDeletedBuffer()
-                }
-                refreshEditHistoryUi()
-            }
-
-            Key.SideKeyDelete -> {
-                handleDeleteLongPress()
-            }
-
-            Key.SideKeyInputMode -> {}
-            Key.SideKeyPreviousChar -> {}
-            Key.SideKeySpace -> {
-                handleSpaceLongActionFloating()
-            }
-
-            Key.SideKeySymbol -> {}
             else -> {}
         }
     }
@@ -31335,109 +31051,79 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         consumePendingZeroQueryAfterCommit()
     }
 
-    private fun setTenkeyIconsInHenkan(insertString: String, mainView: MainLayoutBinding) {
-        if (splitController != null) { scheduleSplitPresentation(); return }
-        val isComposing = insertString.isNotEmpty() || stringInTail.get().isNotEmpty() || isHenkan.get()
-        if (isGojuonSurface()) {
-            mainView.gojuonViewOrNull?.apply {
-                when (currentInputMode.get()) {
-                    is InputMode.ModeJapanese -> {
-                        setSideKeySpaceDrawable(
-                            if (isComposing) cachedHenkanDrawable else cachedSpaceDrawable
-                        )
-                        setSideKeyPreviousState(true)
-                    }
-
-                    is InputMode.ModeEnglish -> {
-                        setSideKeySpaceDrawable(
-                            cachedSpaceDrawable
-                        )
-                        setSideKeyPreviousState(true)
-                    }
-
-                    is InputMode.ModeNumber -> {
-                        setSideKeySpaceDrawable(
-                            cachedSpaceDrawable
-                        )
-                        setSideKeyPreviousState(false)
-                    }
-                }
-            }
-        } else {
-            mainView.keyboardViewOrNull?.apply {
-                when (currentInputMode.value) {
-                    is InputMode.ModeJapanese -> {
-                        setSideKeyPreviousState(true)
-                        setSideKeySpaceDrawable(
-                            if (isComposing) cachedHenkanDrawable else cachedSpaceDrawable
-                        )
-                        if (insertString.isNotEmpty() && insertString.last().isHiragana()) {
-                            setBackgroundSmallLetterKey(cachedKanaDrawable)
-                        } else {
-                            setBackgroundSmallLetterKey(
-                                isLanguageEnable = tenkeyShowIMEButtonPreference ?: true,
-                                isEnglish = false
-                            )
-                        }
-                    }
-
-                    is InputMode.ModeEnglish -> {
-                        setSideKeyPreviousState(true)
-                        setSideKeySpaceDrawable(cachedSpaceDrawable)
-                        if (insertString.isNotEmpty() && insertString.last().isLatinAlphabet()) {
-                            setBackgroundSmallLetterKey(cachedEnglishDrawable)
-                        } else {
-                            setBackgroundSmallLetterKey(
-                                isLanguageEnable = tenkeyShowIMEButtonPreference ?: true,
-                                isEnglish = true
-                            )
-                        }
-                    }
-
-                    is InputMode.ModeNumber -> {
-                        setSideKeyPreviousState(true)
-                        setSideKeySpaceDrawable(cachedSpaceDrawable)
-                        setNumberSmallKeyPresentation()
-                    }
-                }
-            }
-        }
-    }
+    private fun setTenkeyIconsInHenkan(insertString: String, mainView: MainLayoutBinding) =
+        applyTenkeyHenkanIconsCommon(
+            insertString = insertString,
+            tenKey = mainView.keyboardViewOrNull,
+            gojuonView = mainView.gojuonViewOrNull,
+            isInHenkan = false,
+            checkSplit = true,
+        )
 
     private fun setTenkeyIconsInHenkanFloating(
         insertString: String, floatingKeyboardLayoutBinding: FloatingKeyboardLayoutBinding
+    ) = applyTenkeyHenkanIconsCommon(
+        insertString = insertString,
+        tenKey = floatingKeyboardLayoutBinding.keyboardViewFloating,
+        gojuonView = floatingKeyboardLayoutBinding.gojuonViewFloating,
+        isInHenkan = false,
+        checkSplit = true,
+    )
+
+    private fun updateUIinHenkan(mainView: MainLayoutBinding, insertString: String) =
+        applyTenkeyHenkanIconsCommon(
+            insertString = insertString,
+            tenKey = mainView.keyboardViewOrNull,
+            gojuonView = mainView.gojuonViewOrNull,
+            isInHenkan = true,
+            checkSplit = false,
+        )
+
+    private fun updateUIinHenkanFloating(
+        floatingKeyboardLayoutBinding: FloatingKeyboardLayoutBinding, insertString: String
+    ) = applyTenkeyHenkanIconsCommon(
+        insertString = insertString,
+        tenKey = floatingKeyboardLayoutBinding.keyboardViewFloating,
+        gojuonView = floatingKeyboardLayoutBinding.gojuonViewFloating,
+        isInHenkan = true,
+        checkSplit = true,
+    )
+
+    private fun applyTenkeyHenkanIconsCommon(
+        insertString: String,
+        tenKey: TenKey?,
+        gojuonView: GojuonKeyboardView?,
+        isInHenkan: Boolean,
+        checkSplit: Boolean,
     ) {
-        if (splitController != null) { scheduleSplitPresentation(); return }
-        val isComposing = insertString.isNotEmpty() || stringInTail.get().isNotEmpty() || isHenkan.get()
+        if (checkSplit && splitController != null) { scheduleSplitPresentation(); return }
+        val isComposing = isInHenkan || insertString.isNotEmpty() || stringInTail.get().isNotEmpty() || isHenkan.get()
         if (isGojuonSurface()) {
-            floatingKeyboardLayoutBinding.gojuonViewFloating.apply {
+            gojuonView?.apply {
+                if (isInHenkan) setSideKeyEnterDrawable(cachedReturnDrawable)
                 when (currentInputMode.get()) {
                     InputMode.ModeJapanese -> {
-                        setSideKeySpaceDrawable(
-                            if (isComposing) cachedHenkanDrawable else cachedSpaceDrawable
-                        )
-                        setSideKeyPreviousState(true)
+                        setSideKeySpaceDrawable(if (isComposing) cachedHenkanDrawable else cachedSpaceDrawable)
+                        if (!isInHenkan) setSideKeyPreviousState(true)
                     }
                     InputMode.ModeEnglish -> {
                         setSideKeySpaceDrawable(cachedSpaceDrawable)
-                        setSideKeyPreviousState(true)
+                        if (!isInHenkan) setSideKeyPreviousState(true)
                     }
                     InputMode.ModeNumber -> {
                         setSideKeySpaceDrawable(cachedSpaceDrawable)
-                        setSideKeyPreviousState(false)
+                        if (!isInHenkan) setSideKeyPreviousState(false)
                     }
                 }
             }
             return
         }
-        floatingKeyboardLayoutBinding.keyboardViewFloating.apply {
-            Timber.d("setTenkeyIconsInHenkanFloating: ${currentInputMode.value}")
+        tenKey?.apply {
+            if (isInHenkan) setSideKeyEnterDrawable(cachedReturnDrawable)
             when (currentInputMode.value) {
                 is InputMode.ModeJapanese -> {
-                    setSideKeyPreviousState(true)
-                    setSideKeySpaceDrawable(
-                        if (isComposing) cachedHenkanDrawable else cachedSpaceDrawable
-                    )
+                    if (!isInHenkan) setSideKeyPreviousState(true)
+                    setSideKeySpaceDrawable(if (isComposing) cachedHenkanDrawable else cachedSpaceDrawable)
                     if (insertString.isNotEmpty() && insertString.last().isHiragana()) {
                         setBackgroundSmallLetterKey(cachedKanaDrawable)
                     } else {
@@ -31449,7 +31135,7 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
                 }
 
                 is InputMode.ModeEnglish -> {
-                    setSideKeyPreviousState(true)
+                    if (!isInHenkan) setSideKeyPreviousState(true)
                     setSideKeySpaceDrawable(cachedSpaceDrawable)
                     if (insertString.isNotEmpty() && insertString.last().isLatinAlphabet()) {
                         setBackgroundSmallLetterKey(cachedEnglishDrawable)
@@ -31462,150 +31148,9 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
                 }
 
                 is InputMode.ModeNumber -> {
-                    setSideKeyPreviousState(true)
+                    if (!isInHenkan) setSideKeyPreviousState(true)
                     setSideKeySpaceDrawable(cachedSpaceDrawable)
                     setNumberSmallKeyPresentation()
-                }
-            }
-        }
-    }
-
-    private fun updateUIinHenkan(mainView: MainLayoutBinding, insertString: String) {
-        if (isGojuonSurface()) {
-            mainView.gojuonViewOrNull?.apply {
-                setSideKeyEnterDrawable(
-                    cachedReturnDrawable
-                )
-                when (currentInputMode.get()) {
-                    InputMode.ModeJapanese -> {
-                        setSideKeySpaceDrawable(
-                            cachedHenkanDrawable
-                        )
-                    }
-
-                    InputMode.ModeEnglish -> {
-                        setSideKeySpaceDrawable(
-                            cachedSpaceDrawable
-                        )
-                    }
-
-                    InputMode.ModeNumber -> {
-                        setSideKeySpaceDrawable(
-                            cachedSpaceDrawable
-                        )
-                    }
-                }
-            }
-        } else {
-            mainView.keyboardViewOrNull?.apply {
-                setSideKeyEnterDrawable(
-                    cachedReturnDrawable
-                )
-                when (currentInputMode.value) {
-                    InputMode.ModeJapanese -> {
-                        if (insertString.isNotEmpty() && insertString.last().isHiragana()) {
-                            setBackgroundSmallLetterKey(
-                                cachedKanaDrawable
-                            )
-                        } else {
-                            setBackgroundSmallLetterKey(
-                                isLanguageEnable = tenkeyShowIMEButtonPreference ?: true,
-                                isEnglish = false
-                            )
-                        }
-                        setSideKeySpaceDrawable(
-                            cachedHenkanDrawable
-                        )
-                    }
-
-                    InputMode.ModeEnglish -> {
-
-                        if (insertString.isNotEmpty() && insertString.last().isLatinAlphabet()) {
-                            setBackgroundSmallLetterKey(
-                                cachedEnglishDrawable
-                            )
-                        } else {
-                            setBackgroundSmallLetterKey(
-                                isLanguageEnable = tenkeyShowIMEButtonPreference ?: true,
-                                isEnglish = true
-                            )
-                        }
-                        setSideKeySpaceDrawable(
-                            cachedSpaceDrawable
-                        )
-                    }
-
-                    InputMode.ModeNumber -> {
-                        setNumberSmallKeyPresentation()
-                        setSideKeySpaceDrawable(
-                            cachedSpaceDrawable
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    private fun updateUIinHenkanFloating(
-        floatingKeyboardLayoutBinding: FloatingKeyboardLayoutBinding, insertString: String
-    ) {
-        if (splitController != null) { scheduleSplitPresentation(); return }
-        if (isGojuonSurface()) {
-            floatingKeyboardLayoutBinding.gojuonViewFloating.apply {
-                setSideKeyEnterDrawable(cachedReturnDrawable)
-                setSideKeySpaceDrawable(
-                    if (currentInputMode.get() == InputMode.ModeJapanese) {
-                        cachedHenkanDrawable
-                    } else {
-                        cachedSpaceDrawable
-                    }
-                )
-            }
-            return
-        }
-        floatingKeyboardLayoutBinding.keyboardViewFloating.apply {
-            setSideKeyEnterDrawable(
-                cachedReturnDrawable
-            )
-            when (currentInputMode.value) {
-                InputMode.ModeJapanese -> {
-                    if (insertString.isNotEmpty() && insertString.last().isHiragana()) {
-                        setBackgroundSmallLetterKey(
-                            cachedKanaDrawable
-                        )
-                    } else {
-                        setBackgroundSmallLetterKey(
-                            isLanguageEnable = tenkeyShowIMEButtonPreference ?: true,
-                            isEnglish = false
-                        )
-                    }
-                    setSideKeySpaceDrawable(
-                        cachedHenkanDrawable
-                    )
-                }
-
-                InputMode.ModeEnglish -> {
-
-                    if (insertString.isNotEmpty() && insertString.last().isLatinAlphabet()) {
-                        setBackgroundSmallLetterKey(
-                            cachedEnglishDrawable
-                        )
-                    } else {
-                        setBackgroundSmallLetterKey(
-                            isLanguageEnable = tenkeyShowIMEButtonPreference ?: true,
-                            isEnglish = true
-                        )
-                    }
-                    setSideKeySpaceDrawable(
-                        cachedSpaceDrawable
-                    )
-                }
-
-                InputMode.ModeNumber -> {
-                    setNumberSmallKeyPresentation()
-                    setSideKeySpaceDrawable(
-                        cachedSpaceDrawable
-                    )
                 }
             }
         }
@@ -35537,124 +35082,53 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         }
     }
 
-    private fun handleDakutenSmallLetterKey(
+    private fun handleDakutenSmallLetterKeyCommon(
         sb: StringBuilder,
         isFlick: Boolean,
         char: Char?,
         insertString: String,
-        mainView: MainLayoutBinding,
-        gestureType: GestureType
+        mainView: MainLayoutBinding?,
+        floatingBinding: FloatingKeyboardLayoutBinding?,
+        gestureType: GestureType,
     ) {
-        if (isGojuonSurface()) {
-            when (currentTenkeyInputMode(mainView)) {
-                InputMode.ModeJapanese -> {
-                    if (insertString.isEmpty() && tenkeyShowIMEButtonPreference != true) {
-                        toggleEmojiKeyboard()
-                    } else {
-                        dakutenSmallLetter(
-                            sb, insertString, gestureType
-                        )
-                    }
-                }
-
-                InputMode.ModeEnglish -> {
-                    if (insertString.isEmpty() && tenkeyShowIMEButtonPreference != true) {
-                        cycleTenkeyEnglishShiftState()
-                    } else {
-                        smallBigLetterConversionEnglish(sb, insertString)
-                    }
-                }
-
-                InputMode.ModeNumber -> {
-                    _tenKeyQWERTYMode.update {
-                        TenKeyQWERTYMode.TenKeyQWERTY
-                    }
+        val inputMode = when {
+            floatingBinding != null -> currentFloatingKanaInputMode(floatingBinding)
+            mainView != null -> currentTenkeyInputMode(mainView)
+            else -> return
+        }
+        when (inputMode) {
+            InputMode.ModeJapanese -> {
+                if (insertString.isEmpty() && tenkeyShowIMEButtonPreference != true) {
+                    toggleEmojiKeyboard()
+                } else if (floatingBinding != null) {
+                    dakutenSmallLetterFloating(sb, insertString, gestureType)
+                } else {
+                    dakutenSmallLetter(sb, insertString, gestureType)
                 }
             }
-        } else {
-            when (currentTenkeyInputMode(mainView)) {
-                    InputMode.ModeJapanese -> {
-                        if (insertString.isEmpty() && tenkeyShowIMEButtonPreference != true) {
-                            toggleEmojiKeyboard()
-                        } else {
-                            dakutenSmallLetter(
-                                sb, insertString, gestureType
-                            )
-                        }
-                    }
 
-                    InputMode.ModeEnglish -> {
-                        if (insertString.isEmpty() && tenkeyShowIMEButtonPreference != true) {
-                            cycleTenkeyEnglishShiftState()
-                        } else {
-                            smallBigLetterConversionEnglish(sb, insertString)
-                        }
-                    }
-
-                    InputMode.ModeNumber -> {
-                        if (isFlick) {
-                            char?.let { c ->
-                                sendCharFlick(
-                                    charToSend = c, insertString = insertString, sb = sb
-                                )
-                            }
-                            isContinuousTapInputEnabled.set(true)
-                            lastFlickConvertedNextHiragana.set(true)
-                        } else {
-                            char?.let { c ->
-                                sendCharTap(
-                                    charToSend = c, insertString = insertString, sb = sb
-                                )
-                            }
-                        }
-                    }
+            InputMode.ModeEnglish -> {
+                if (insertString.isEmpty() && tenkeyShowIMEButtonPreference != true) {
+                    cycleTenkeyEnglishShiftState()
+                } else if (floatingBinding != null) {
+                    smallBigLetterConversionEnglishFloating(sb, insertString)
+                } else {
+                    smallBigLetterConversionEnglish(sb, insertString)
                 }
-        }
-    }
+            }
 
-    private fun handleDakutenSmallLetterKeyFloating(
-        sb: StringBuilder,
-        isFlick: Boolean,
-        char: Char?,
-        insertString: String,
-        floatingKeyboardLayoutBinding: FloatingKeyboardLayoutBinding,
-        gestureType: GestureType
-    ) {
-        floatingKeyboardLayoutBinding.let {
-            when (currentFloatingKanaInputMode(it)) {
-                InputMode.ModeJapanese -> {
-                    if (insertString.isEmpty() && tenkeyShowIMEButtonPreference != true) {
-                        toggleEmojiKeyboard()
-                    } else {
-                        dakutenSmallLetterFloating(
-                            sb, insertString, gestureType
-                        )
+            InputMode.ModeNumber -> {
+                if (floatingBinding == null && isGojuonSurface()) {
+                    _tenKeyQWERTYMode.update { TenKeyQWERTYMode.TenKeyQWERTY }
+                } else if (isFlick) {
+                    char?.let { c ->
+                        sendCharFlick(charToSend = c, insertString = insertString, sb = sb)
                     }
-                }
-
-                InputMode.ModeEnglish -> {
-                    if (insertString.isEmpty() && tenkeyShowIMEButtonPreference != true) {
-                        cycleTenkeyEnglishShiftState()
-                    } else {
-                        smallBigLetterConversionEnglishFloating(sb, insertString)
-                    }
-                }
-
-                InputMode.ModeNumber -> {
-                    if (isFlick) {
-                        char?.let { c ->
-                            sendCharFlick(
-                                charToSend = c, insertString = insertString, sb = sb
-                            )
-                        }
-                        isContinuousTapInputEnabled.set(true)
-                        lastFlickConvertedNextHiragana.set(true)
-                    } else {
-                        char?.let { c ->
-                            sendCharTap(
-                                charToSend = c, insertString = insertString, sb = sb
-                            )
-                        }
+                    isContinuousTapInputEnabled.set(true)
+                    lastFlickConvertedNextHiragana.set(true)
+                } else {
+                    char?.let { c ->
+                        sendCharTap(charToSend = c, insertString = insertString, sb = sb)
                     }
                 }
             }
