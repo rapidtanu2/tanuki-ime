@@ -802,7 +802,6 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
     private var flickGuideMaxCharactersPreference: Int? = 1
 
     private var floatingCandidateWindow: PopupWindow? = null
-    private lateinit var floatingCandidateView: View
     private lateinit var listAdapter: FloatingCandidateListAdapter
 
     private var floatingDockWindow: PopupWindow? = null
@@ -2538,7 +2537,6 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
     private var flickSensitivityPreferenceValue: Int? = 100
     private var flickThresholdShapePreferenceValue: FlickThresholdShape =
         FlickThresholdShape.Radial
-    private var tfbiDiagonalRecognitionMode = TfbiDiagonalRecognitionMode.LEGACY
     private var longPressTimeoutPreferenceValue: Int? = 300
     private var deleteLongPressConversionBehavior =
         DeleteLongPressConversionBehavior.Default
@@ -2843,11 +2841,6 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
     private val cachedSpaceDrawable: Drawable? by lazy {
         ContextCompat.getDrawable(
             applicationContext, com.kazumaproject.core.R.drawable.baseline_space_bar_24
-        )
-    }
-    private val cachedLogoDrawable: Drawable? by lazy {
-        ContextCompat.getDrawable(
-            applicationContext, com.kazumaproject.core.R.drawable.language_24dp
         )
     }
     private val cachedKanaDrawable: Drawable?
@@ -4179,7 +4172,6 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
 
         inputManager = getSystemService(Context.INPUT_SERVICE) as InputManager
         inputManager.registerInputDeviceListener(this, null)
-        floatingCandidateView = layoutInflater.inflate(R.layout.floating_candidate_layout, null)
         listAdapter = FloatingCandidateListAdapter(
             pageSize = PAGE_SIZE,
         ).apply {
@@ -5263,7 +5255,6 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
 
         flickSensitivityPreferenceValue = sensitivity
         flickThresholdShapePreferenceValue = thresholdShape
-        tfbiDiagonalRecognitionMode = diagonalMode
         longPressTimeoutPreferenceValue = longPressTimeout
         flickEditorPreviewPreference = appPreference.flick_editor_preview_preference
         flickEditorPreviewDelayMillis = appPreference.flick_editor_preview_delay_ms
@@ -5555,9 +5546,6 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         flickSensitivityPreferenceValue = preferences.flickSensitivityPreferenceValue
         flickThresholdShapePreferenceValue = FlickThresholdShape.fromPreferenceValue(
             preferences.flickThresholdShapePreferenceValue
-        )
-        tfbiDiagonalRecognitionMode = TfbiDiagonalRecognitionMode.fromPreferenceValue(
-            preferences.tfbiDiagonalRecognitionModePreferenceValue
         )
         longPressTimeoutPreferenceValue = preferences.longPressTimeoutPreferenceValue
         qwertyShowIMEButtonPreference = preferences.qwertyShowIMEButtonPreference
@@ -9188,11 +9176,6 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         }
     }
 
-    private fun updateComposingText(text: String) {
-        // 途中経過の表示用（変換中のようなイメージ）
-        setComposingText(text, 1)
-    }
-
     private fun commitRecognizedText(text: String) {
         // 確定時：composing を消してから確定文字列を commit
         currentInputConnection?.apply {
@@ -12438,17 +12421,6 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         }
     }
 
-    private fun setFloatingKanaSpaceDrawable(
-        floatingView: FloatingKeyboardLayoutBinding,
-        drawable: Drawable?,
-    ) {
-        if (isGojuonSurface()) {
-            floatingView.gojuonViewFloating.setSideKeySpaceDrawable(drawable)
-        } else {
-            floatingView.keyboardViewFloating.setSideKeySpaceDrawable(drawable)
-        }
-    }
-
     private fun shouldSwitchTenkeyEnglishToQwerty(): Boolean {
         return TenkeyEnglishQwertySwitchResolver.shouldSwitchEnglishToQwerty(
             isTablet = isTablet,
@@ -12909,10 +12881,6 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
 
             else -> InputMode.ModeJapanese
         }
-    }
-
-    private val sumirePopupRepository by lazy {
-        com.kazumaproject.markdownhelperkeyboard.sumire_popup.SumirePopupRepository(this)
     }
 
     private fun createSumireKeyboardLayout(): KeyboardLayout =
@@ -13992,13 +13960,6 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             MorseCommand.DAKUTEN, MorseCommand.HANDAKUTEN, MorseCommand.SMALL_KANA ->
                 MorseKanaModifier.apply(text, command)?.let { _inputString.value = it }
         }
-    }
-
-    private fun setGojuonKeyListeners(
-        mainView: MainLayoutBinding
-    ) {
-        mainView.morseViewOrNull?.let(::configureMorseView)
-        mainView.gojuonViewOrNull?.let { configureGojuonKeyView(it, mainView, floatingView = null) }
     }
 
     private fun configureFloatingGojuonView(
@@ -16959,17 +16920,6 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             InputMode.ModeEnglish -> KeyboardInputMode.ENGLISH
             InputMode.ModeNumber -> KeyboardInputMode.SYMBOLS
         }
-    }
-
-    private fun applyCircularSlotActionSettings(
-        layout: KeyboardLayout,
-        mode: KeyboardInputMode
-    ): KeyboardLayout {
-        return CircularSlotActionApplier.apply(
-            layout = layout,
-            mode = mode,
-            settings = appPreference.getCircularSlotActionSettings()
-        )
     }
 
     private fun createNewKeyboardLayoutForSumire() {
@@ -24152,187 +24102,6 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         ) {
             mainView.root.setPadding(0, 0, 0, systemBottomInset)
         }
-    }
-
-    private fun setKeyboardHeightWithAdditionalOriginal(mainView: MainLayoutBinding) {
-        Timber.d("Keyboard Height: setKeyboardHeightWithAdditional called")
-        if (currentInputType.isPassword()) return
-        val isPortrait = resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
-        val screenWidth = resources.displayMetrics.widthPixels
-        val density = resources.displayMetrics.density
-
-        val heightPref = if (isPortrait) {
-            tenkeyHeightPreferenceValue ?: 280
-        } else {
-            tenkeyHeightLandScapePreferenceValue ?: 220
-        }
-        val widthPref = if (isPortrait) {
-            tenkeyWidthPreferenceValue ?: 100
-        } else {
-            tenkeyWidthLandScapePreferenceValue ?: 100
-        }
-        val keyboardBottomMargin = if (isPortrait) {
-            tenkeyBottomMarginPreferenceValue ?: 0
-        } else {
-            tenkeyLandScapeBottomMarginPreferenceValue ?: 0
-        }
-
-        val positionPref = if (isPortrait) {
-            tenkeyPositionPreferenceValue ?: true
-        } else {
-            tenkeyLandScapePositionPreferenceValue ?: true
-        }
-        val qwertyHeightPref = if (isPortrait) {
-            qwertyHeightPreferenceValue ?: 280
-        } else {
-            qwertyHeightLandScapePreferenceValue ?: 220
-        }
-        val qwertyWidthPref = if (isPortrait) {
-            qwertyWidthPreferenceValue ?: 100
-        } else {
-            qwertyWidthLandScapePreferenceValue ?: 100
-        }
-        val qwertyPositionPref = if (isPortrait) {
-            qwertyPositionPreferenceValue ?: true
-        } else {
-            qwertyLandScapePositionPreferenceValue ?: true
-        }
-        val qwertyKeyboardMarginBottomPref = if (isPortrait) {
-            qwertyBottomMarginPreferenceValue ?: 0
-        } else {
-            qwertyLandScapeBottomMarginPreferenceValue ?: 0
-        }
-
-        val heightPx = when {
-            keyboardSymbolViewState.value.isShown -> {
-                val height = if (isPortrait) 320 else 220
-                (height * density).toInt()
-            }
-
-            qwertyMode.value == TenKeyQWERTYMode.TenKeyQWERTY || qwertyMode.value == TenKeyQWERTYMode.TenKeyQWERTYRomaji -> {
-                val clampedHeight = qwertyHeightPref.coerceIn(60, 420)
-                (clampedHeight * density).toInt()
-            }
-
-            else -> {
-                val clampedHeight = heightPref.coerceIn(60, 420)
-                (clampedHeight * density).toInt()
-            }
-        }
-
-        val widthPx = when {
-            widthPref == 100 -> {
-                ViewGroup.LayoutParams.MATCH_PARENT
-            }
-
-            else -> {
-                (screenWidth * (widthPref / 100f)).toInt()
-            }
-        }
-
-        val qwertyWidthPx = when {
-            qwertyWidthPref == 100 -> {
-                ViewGroup.LayoutParams.MATCH_PARENT
-            }
-
-            else -> {
-                (screenWidth * (qwertyWidthPref / 100f)).toInt()
-            }
-        }
-
-        val suggestionHeightInDp = if (isPortrait) {
-            candidateViewHeightPreferenceValue ?: 60
-        } else {
-            candidateViewLandScapeHeightPreferenceValue ?: 60
-        }
-
-        val keyboardHeight = if (isPortrait) {
-            if (keyboardSymbolViewState.value.isShown) heightPx + applicationContext.dpToPx(50) else heightPx + applicationContext.dpToPx(
-                suggestionHeightInDp
-            )
-        } else {
-            if (keyboardSymbolViewState.value.isShown) heightPx else heightPx + applicationContext.dpToPx(
-                suggestionHeightInDp
-            )
-        }
-
-        val presentation = resolveCandidateStripPresentation(candidatesShown = true)
-        val candidateTabOffset = resolveCandidateTabOffsetPx(
-            presentation = presentation,
-            candidateTabHeightPx = candidateTabHeightPx(mainView)
-        )
-        val finalKeyboardHeight = keyboardHeight + candidateTabOffset
-        val backgroundSurfaceHeight = finalKeyboardHeight - candidateTabOffset
-
-        val finalKeyboardWidth =
-            if (qwertyMode.value == TenKeyQWERTYMode.TenKeyQWERTY || qwertyMode.value == TenKeyQWERTYMode.TenKeyQWERTYRomaji) {
-                qwertyWidthPx
-            } else {
-                widthPx
-            }
-
-        val gravity =
-            if (qwertyMode.value == TenKeyQWERTYMode.TenKeyQWERTY || qwertyMode.value == TenKeyQWERTYMode.TenKeyQWERTYRomaji) {
-                if (qwertyPositionPref) {
-                    Gravity.BOTTOM or Gravity.END
-                } else {
-                    Gravity.BOTTOM or Gravity.START
-                }
-            } else {
-                if (positionPref) {
-                    Gravity.BOTTOM or Gravity.END
-                } else {
-                    Gravity.BOTTOM or Gravity.START
-                }
-            }
-
-        val finalBottomMargin =
-            if (qwertyMode.value == TenKeyQWERTYMode.TenKeyQWERTY || qwertyMode.value == TenKeyQWERTYMode.TenKeyQWERTYRomaji) {
-                qwertyKeyboardMarginBottomPref
-            } else {
-                keyboardBottomMargin
-            }
-
-        listOfNotNull(
-            mainView.suggestionViewParent,
-            mainView.keyboardViewOrNull,
-            mainView.gojuonViewOrNull,
-            mainView.morseViewOrNull,
-            mainView.customLayoutDefaultOrNull,
-            mainView.qwertyViewOrNull,
-            mainView.gemmaHandwritingKeyboardOrNull,
-        ).forEach { view ->
-            (view.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-                if (view != mainView.suggestionViewParent) params.height = heightPx
-                else params.bottomMargin = heightPx
-                params.gravity = gravity
-                view.layoutParams = params
-            }
-        }
-
-        (mainView.root.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-            params.height = finalKeyboardHeight
-            params.width = finalKeyboardWidth
-            params.bottomMargin = finalBottomMargin
-            mainView.root.layoutParams = params
-        }
-
-        updateNormalKeyboardBackgroundBounds(
-            mainView = mainView,
-            heightPx = backgroundSurfaceHeight
-        )
-        updateNormalKeyboardTouchEffectBounds(
-            mainView = mainView,
-            keyboardBodyHeightPx = heightPx
-        )
-        mainView.luminousBlobEffectViewOrNull?.let {
-            updateLuminousBlobEffectBounds(
-                blobView = it,
-                heightPx = heightPx
-            )
-        }
-
-        mainView.root.setPadding(0, 0, 0, systemBottomInset)
     }
 
     private fun setKeyboardSizeForHeightPhysicalKeyboard(mainView: MainLayoutBinding) {

@@ -1181,15 +1181,6 @@ class KanaKanjiEngine {
         return DictionaryBinaryReader(DictionarySourceResolver(appContext, store), store)
     }
 
-    private fun readerCategoryState(
-        context: Context,
-        category: DictionaryCategory,
-    ): DictionaryCategoryLoadState {
-        val appContext = context.applicationContext
-        val store = DictionaryOverrideStore(appContext, DictionaryOverrideValidator())
-        return DictionarySourceResolver(appContext, store).resolveCategoryLoadState(category)
-    }
-
     private val loadableOptionalStates = setOf(
         DictionaryCategoryLoadState.Bundled,
         DictionaryCategoryLoadState.User,

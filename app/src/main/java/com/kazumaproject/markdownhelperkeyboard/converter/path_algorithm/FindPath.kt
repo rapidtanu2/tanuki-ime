@@ -2151,48 +2151,6 @@ class FindPath(
         }
     }
 
-    private fun forwardDpWithLog(
-        graph: MutableMap<Int, MutableList<Node>>,
-        length: Int,
-        connectionMatrix: ConnectionMatrix.CostTable,
-        beamWidth: Int = 20,
-    ) {
-        for (i in 1..length + 1) {
-            val nodes = graph[i] ?: continue
-
-            for (node in nodes) {
-                val nodeScore = node.adjustedScore
-                var score = Int.MAX_VALUE
-                var bestPrev: Node? = null
-                val prevNodes = getPrevNodes(graph, node, i)
-
-                for (prev in prevNodes) {
-                    val edgeCost = getEdgeCost(
-                        rid = prev.r.toInt(),
-                        lid = node.l.toInt(),
-                        connectionMatrix = connectionMatrix,
-                    )
-                    val tempCost = prev.f + nodeScore + edgeCost
-                    if (tempCost < score) {
-                        score = tempCost
-                        bestPrev = prev
-                    }
-                }
-
-                node.prev = bestPrev
-                node.f = score
-            }
-
-            if (i <= length && nodes.size > beamWidth) {
-                val originalNodeCount = nodes.size
-                nodes.sortBy { it.f }
-                val prunedNodes = nodes.take(beamWidth).toMutableList()
-                graph[i] = prunedNodes
-                Timber.d("    - forwardDp 枝刈り @位置$i: $originalNodeCount -> ${prunedNodes.size} ノード")
-            }
-        }
-    }
-
     private fun getPrevNodes(
         graph: MutableMap<Int, MutableList<Node>>,
         node: Node,
@@ -2390,34 +2348,6 @@ class FindPath(
         return connectionMatrix.cost(rid, lid)
     }
 
-    private fun getStringFromNode(node: Node): String {
-        var tempNode = node
-        val result = mutableListOf<String>()
-
-        while (tempNode.tango != "EOS") {
-            tempNode.next?.let {
-                result.add(it.tango)
-                tempNode = it
-            }
-        }
-
-        return result.dropLast(1).joinToString("")
-    }
-
-    private fun candidateSourcesFromNode(node: Node): Sequence<CandidateSource> = sequence {
-        var current = node.next
-        while (current != null && current.tango != "EOS") {
-            yield(current.candidateSource)
-            current = current.next
-        }
-    }
-
-    private fun candidateSourcesFromPath(path: PathQueueElement): Sequence<CandidateSource> =
-        generateSequence(path) { it.next }
-            .map { it.node }
-            .filter { it.tango != "BOS" && it.tango != "EOS" }
-            .map { it.candidateSource }
-
     private fun CandidateSource.toMask(): Int = when (this) {
         CandidateSource.LEARNED_DICTIONARY -> 1
         CandidateSource.USER_DICTIONARY -> 2
@@ -2435,14 +2365,6 @@ class FindPath(
         var current: PathQueueElement? = path
         while (current != null) {
             addAll(current.node.dictionaryCategories)
-            current = current.next
-        }
-    }
-
-    private fun categoriesFromNode(node: Node): Set<DictionaryCategory> = buildSet {
-        var current: Node? = node
-        while (current != null) {
-            addAll(current.dictionaryCategories)
             current = current.next
         }
     }
@@ -2478,20 +2400,6 @@ class FindPath(
             string.isAllHalfWidthNumericSymbol() -> 31.toByte()
             else -> 1.toByte()
         }
-    }
-
-    private fun getYomiUsedFromNode(node: Node): String {
-        var tempNode = node
-        val result = mutableListOf<String>()
-
-        while (tempNode.tango != "EOS") {
-            tempNode.next?.let {
-                result.add(it.yomiUsed)
-                tempNode = it
-            }
-        }
-
-        return result.dropLast(1).joinToString("")
     }
 
     fun backwardAStarWithBunsetsu(
@@ -3116,153 +3024,6 @@ class FindPath(
         )
     }
 
-    fun backwardAStarWithBunsetsuWithLog(
-        graph: MutableMap<Int, MutableList<Node>>,
-        length: Int,
-        connectionIds: ShortArray,
-        connectionMatrixSize: Int,
-        n: Int,
-        beamWidth: Int = 20,
-    ): Pair<List<Candidate>, List<Int>> = backwardAStarWithBunsetsuWithLog(
-        graph = graph,
-        length = length,
-        connectionMatrix = ConnectionMatrix.fromShortArray(connectionIds, connectionMatrixSize),
-        n = n,
-        beamWidth = beamWidth,
-    )
-
-    fun backwardAStarWithBunsetsuWithLog(
-        graph: MutableMap<Int, MutableList<Node>>,
-        length: Int,
-        connectionMatrix: ConnectionMatrix.CostTable,
-        n: Int,
-        beamWidth: Int = 20,
-    ): Pair<List<Candidate>, List<Int>> {
-        val totalStartTime = System.currentTimeMillis()
-        Timber.d("▼ backwardAStarWithBunsetsu 開始 (入力長: $length)")
-
-        val forwardDpStartTime = System.currentTimeMillis()
-
-        forwardDpWithLog(
-            graph = graph,
-            length = length,
-            connectionMatrix = connectionMatrix,
-            beamWidth = beamWidth.coerceAtLeast(1),
-        )
-
-        val forwardDpTime = System.currentTimeMillis() - forwardDpStartTime
-        Timber.d("  ├─ forwardDp 処理時間: ${forwardDpTime}ms")
-
-        val backwardAStarStartTime = System.currentTimeMillis()
-
-        val resultFinal = mutableListOf<Candidate>()
-        var bestBunsetsuPositions: List<Int> = emptyList()
-        val foundStrings = HashSet<String>()
-        val ngramRuleScorer = ngramRuleScorerProvider()
-
-        val pQueue: PriorityQueue<Pair<Node, Int>> =
-            PriorityQueue(
-                compareBy<Pair<Node, Int>> { it.second }
-                    .thenBy { it.first.sPos }
-                    .thenBy { it.first.len }
-                    .thenBy(tiedNodeOrder) { it.first },
-            )
-
-        graph[length + 1]?.get(0)?.let { pQueue.add(Pair(it, 0)) }
-            ?: return Pair(emptyList(), emptyList())
-
-        var loopCount = 0
-        var maxQueueSize = 0
-
-        while (pQueue.isNotEmpty()) {
-            loopCount++
-            maxQueueSize = maxOf(maxQueueSize, pQueue.size)
-
-            val node = pQueue.poll() ?: break
-
-            if (node.first.tango == "BOS") {
-                val stringFromNode = getStringFromNode(node.first)
-                val yomiUsedFromNode = getYomiUsedFromNode(node.first)
-                val bunsetsuPositions = getBunsetsuPositions(node.first)
-
-                if (foundStrings.add(stringFromNode)) {
-                    if (resultFinal.isEmpty()) {
-                        bestBunsetsuPositions = bunsetsuPositions
-                    }
-
-                    val candidate = Candidate(
-                        string = stringFromNode,
-                        type = resolveCandidateType(
-                            string = stringFromNode,
-                            sources = candidateSourcesFromNode(node.first),
-                        ),
-                        dictionaryOrigins = resolveDictionaryOrigins(candidateSourcesFromNode(node.first)),
-                        dictionaryCategories = categoriesFromNode(node.first),
-                        yomi = yomiUsedFromNode,
-                        correctionMask = correctionMaskFromNode(node.first),
-                        length = length.toUByte(),
-                        score = if (stringFromNode.any { it.isDigit() }) {
-                            node.second + 2000
-                        } else {
-                            node.second
-                        },
-                        leftId = node.first.next?.l,
-                        rightId = lastRealNodeFromNode(node.first)?.r ?: node.first.next?.r,
-                        fullLength = length,
-                    )
-                    resultFinal.add(candidate)
-                }
-
-                if (resultFinal.size >= n) {
-                    val backwardAStarTime = System.currentTimeMillis() - backwardAStarStartTime
-                    val totalTime = System.currentTimeMillis() - totalStartTime
-                    Timber.d("  ├─ 後方A*探索 処理時間: ${backwardAStarTime}ms (早期リターン)")
-                    Timber.d("  │  ├─ ループ回数: $loopCount 回")
-                    Timber.d("  │  └─ pQueue最大サイズ: $maxQueueSize")
-                    Timber.d("▼ backwardAStarWithBunsetsu 完了 (全体: ${totalTime}ms)")
-                    return Pair(resultFinal, bestBunsetsuPositions)
-                }
-            } else {
-                val prevNodes = getPrevNodes2(
-                    graph = graph,
-                    node = node.first,
-                    startPosition = node.first.sPos,
-                )
-
-                for (prevNode in prevNodes) {
-                    val edgeScore = getEdgeCost(
-                        rid = prevNode.r.toInt(),
-                        lid = node.first.l.toInt(),
-                        connectionMatrix = connectionMatrix,
-                    )
-
-                    val ngramAdjustment = ngramRuleScorer.score(
-                        prevNode = prevNode,
-                        currentNode = node.first,
-                        nextNode1 = node.first.next,
-                        nextNode2 = node.first.next?.next,
-                        nextNode3 = node.first.next?.next?.next,
-                    )
-
-                    prevNode.g = node.first.g + edgeScore + node.first.adjustedScore + ngramAdjustment
-                    prevNode.next = node.first
-
-                    val result2 = Pair(prevNode, prevNode.g + prevNode.f)
-                    pQueue.add(result2)
-                }
-            }
-        }
-
-        val backwardAStarTime = System.currentTimeMillis() - backwardAStarStartTime
-        val totalTime = System.currentTimeMillis() - totalStartTime
-        Timber.d("  ├─ 後方A*探索 処理時間: ${backwardAStarTime}ms")
-        Timber.d("  │  ├─ ループ回数: $loopCount 回")
-        Timber.d("  │  └─ pQueue最大サイズ: $maxQueueSize")
-        Timber.d("▼ backwardAStarWithBunsetsu 完了 (全体: ${totalTime}ms)")
-
-        return Pair(resultFinal.sortedBy { it.score }, bestBunsetsuPositions)
-    }
-
     private fun applyMozcPrefixSuffixPenalty(
         graph: MutableMap<Int, MutableList<Node>>,
         length: Int,
@@ -3322,35 +3083,6 @@ class FindPath(
                 ),
             )
         }
-    }
-
-    private fun getPathFromNode(node: Node): List<String> {
-        var tempNode = node
-        val result = mutableListOf<String>()
-
-        while (tempNode.tango != "EOS") {
-            tempNode.next?.let {
-                if (it.tango != "EOS") {
-                    result.add(it.tango)
-                }
-                tempNode = it
-            } ?: break
-        }
-
-        return result
-    }
-
-    private fun getStringFromPath(path: PathQueueElement): String {
-        val result = StringBuilder()
-        var current: PathQueueElement? = path
-        while (current != null) {
-            val node = current.node
-            if (node.tango != "BOS" && node.tango != "EOS") {
-                result.append(node.tango)
-            }
-            current = current.next
-        }
-        return result.toString()
     }
 
     private fun rankSystemNgramCandidates(
@@ -4384,18 +4116,6 @@ class FindPath(
         return lastReal
     }
 
-    private fun lastRealNodeFromNode(start: Node): Node? {
-        var lastReal: Node? = null
-        var current: Node? = start
-        while (current != null) {
-            if (current.tango != "BOS" && current.tango != "EOS") {
-                lastReal = current
-            }
-            current = current.next
-        }
-        return lastReal
-    }
-
     private fun isPureKanaString(s: String): Boolean {
         if (s.isEmpty()) return false
         for (ch in s) {
@@ -4755,16 +4475,6 @@ class FindPath(
         return out
     }
 
-    private fun correctionMaskFromNode(node: Node): Int {
-        var mask = 0
-        var current: Node? = node
-        while (current != null) {
-            mask = mask or current.correctionMask
-            current = current.next
-        }
-        return mask
-    }
-
     private fun getYomiUsedFromPath(path: PathQueueElement): String {
         val result = StringBuilder()
         var current: PathQueueElement? = path
@@ -4837,27 +4547,6 @@ class FindPath(
                 currentPosition += node.len.toInt()
             }
             current = current.next
-        }
-
-        return positions
-    }
-
-    private fun getBunsetsuPositions(
-        bosNode: Node,
-    ): List<Int> {
-        val positions = mutableListOf<Int>()
-        var currentPosition = 0
-        var tempNode = bosNode.next
-
-        while (tempNode != null && tempNode.tango != "EOS") {
-            if (currentPosition > 0) {
-                val isBoundary = isIndependentWord(tempNode.l)
-                if (isBoundary) {
-                    positions.add(currentPosition)
-                }
-            }
-            currentPosition += tempNode.len.toInt()
-            tempNode = tempNode.next
         }
 
         return positions
