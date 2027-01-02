@@ -2,6 +2,8 @@ package com.kazumaproject.markdownhelperkeyboard.setting_activity
 
 import android.content.Context
 import android.content.SharedPreferences
+import kotlin.properties.ReadWriteProperty
+import kotlin.reflect.KProperty
 import android.graphics.Color
 import androidx.core.graphics.toColorInt
 import androidx.preference.PreferenceManager
@@ -71,33 +73,15 @@ object AppPreference {
     const val VOICE_INPUT_MODEL_KEY = "voice_input_model"
     const val VOICE_INPUT_BACKEND_KEY = "voice_input_backend"
 
-    var voice_input_engine: String
-        get() = preferences.getString(VOICE_INPUT_ENGINE_KEY, "system") ?: "system"
-        set(value) = preferences.edit { it.putString(VOICE_INPUT_ENGINE_KEY, value) }
-    var voice_input_model: String
-        get() = preferences.getString(VOICE_INPUT_MODEL_KEY, "") ?: ""
-        set(value) = preferences.edit { it.putString(VOICE_INPUT_MODEL_KEY, value) }
-    var voice_input_backend: String
-        get() = preferences.getString(VOICE_INPUT_BACKEND_KEY, "cpu") ?: "cpu"
-        set(value) = preferences.edit { it.putString(VOICE_INPUT_BACKEND_KEY, value) }
+    var voice_input_engine: String by stringPref(VOICE_INPUT_ENGINE_KEY, "system")
+    var voice_input_model: String by stringPref(VOICE_INPUT_MODEL_KEY, "")
+    var voice_input_backend: String by stringPref(VOICE_INPUT_BACKEND_KEY, "cpu")
 
-    var voice_input_space_replacement_enabled: Boolean
-        get() = preferences.getBoolean(VOICE_INPUT_SPACE_REPLACEMENT_ENABLED_KEY, false)
-        set(value) = preferences.edit {
-            it.putBoolean(VOICE_INPUT_SPACE_REPLACEMENT_ENABLED_KEY, value)
-        }
+    var voice_input_space_replacement_enabled: Boolean by booleanPref(VOICE_INPUT_SPACE_REPLACEMENT_ENABLED_KEY, false)
 
-    var voice_input_space_replacement: String
-        get() = preferences.getString(VOICE_INPUT_SPACE_REPLACEMENT_KEY, "remove") ?: "remove"
-        set(value) = preferences.edit {
-            it.putString(VOICE_INPUT_SPACE_REPLACEMENT_KEY, value)
-        }
+    var voice_input_space_replacement: String by stringPref(VOICE_INPUT_SPACE_REPLACEMENT_KEY, "remove")
 
-    var voice_input_space_custom_text: String
-        get() = preferences.getString(VOICE_INPUT_SPACE_CUSTOM_TEXT_KEY, "") ?: ""
-        set(value) = preferences.edit {
-            it.putString(VOICE_INPUT_SPACE_CUSTOM_TEXT_KEY, value)
-        }
+    var voice_input_space_custom_text: String by stringPref(VOICE_INPUT_SPACE_CUSTOM_TEXT_KEY, "")
 
     val voice_input_settings: VoiceInputSettings
         get() = VoiceInputSettings(
@@ -1306,6 +1290,101 @@ object AppPreference {
         editor.apply()
     }
 
+    private fun booleanPref(key: String, default: Boolean): ReadWriteProperty<Any?, Boolean> =
+        object : ReadWriteProperty<Any?, Boolean> {
+            override fun getValue(thisRef: Any?, property: KProperty<*>): Boolean =
+                preferences.getBoolean(key, default)
+            override fun setValue(thisRef: Any?, property: KProperty<*>, value: Boolean) =
+                preferences.edit { it.putBoolean(key, value) }
+        }
+
+    private fun nullableBooleanPref(
+        key: String,
+        default: Boolean,
+        fallbackOnNull: Boolean = default,
+    ): ReadWriteProperty<Any?, Boolean?> = object : ReadWriteProperty<Any?, Boolean?> {
+        override fun getValue(thisRef: Any?, property: KProperty<*>): Boolean? =
+            preferences.getBoolean(key, default)
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: Boolean?) =
+            preferences.edit { it.putBoolean(key, value ?: fallbackOnNull) }
+    }
+
+    private fun intPref(key: String, default: Int): ReadWriteProperty<Any?, Int> =
+        object : ReadWriteProperty<Any?, Int> {
+            override fun getValue(thisRef: Any?, property: KProperty<*>): Int =
+                preferences.getInt(key, default)
+            override fun setValue(thisRef: Any?, property: KProperty<*>, value: Int) =
+                preferences.edit { it.putInt(key, value) }
+        }
+
+    private fun nullableIntPref(
+        key: String,
+        default: Int,
+        fallbackOnNull: Int = default,
+    ): ReadWriteProperty<Any?, Int?> = object : ReadWriteProperty<Any?, Int?> {
+        override fun getValue(thisRef: Any?, property: KProperty<*>): Int? =
+            preferences.getInt(key, default)
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: Int?) =
+            preferences.edit { it.putInt(key, value ?: fallbackOnNull) }
+    }
+
+    private fun stringPref(key: String, default: String): ReadWriteProperty<Any?, String> =
+        object : ReadWriteProperty<Any?, String> {
+            override fun getValue(thisRef: Any?, property: KProperty<*>): String =
+                preferences.getString(key, default) ?: default
+            override fun setValue(thisRef: Any?, property: KProperty<*>, value: String) =
+                preferences.edit { it.putString(key, value) }
+        }
+
+    private fun nullableStringPref(
+        key: String,
+        default: String?,
+        fallbackOnNull: String? = default,
+    ): ReadWriteProperty<Any?, String?> = object : ReadWriteProperty<Any?, String?> {
+        override fun getValue(thisRef: Any?, property: KProperty<*>): String? =
+            preferences.getString(key, default)
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: String?) =
+            preferences.edit { it.putString(key, value ?: fallbackOnNull) }
+    }
+
+    private fun floatPref(key: String, default: Float): ReadWriteProperty<Any?, Float> =
+        object : ReadWriteProperty<Any?, Float> {
+            override fun getValue(thisRef: Any?, property: KProperty<*>): Float =
+                preferences.getFloat(key, default)
+            override fun setValue(thisRef: Any?, property: KProperty<*>, value: Float) =
+                preferences.edit { it.putFloat(key, value) }
+        }
+
+    private fun nullableFloatPref(
+        key: String,
+        default: Float,
+        fallbackOnNull: Float = default,
+    ): ReadWriteProperty<Any?, Float?> = object : ReadWriteProperty<Any?, Float?> {
+        override fun getValue(thisRef: Any?, property: KProperty<*>): Float? =
+            preferences.getFloat(key, default)
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: Float?) =
+            preferences.edit { it.putFloat(key, value ?: fallbackOnNull) }
+    }
+
+    private fun longPref(key: String, default: Long): ReadWriteProperty<Any?, Long> =
+        object : ReadWriteProperty<Any?, Long> {
+            override fun getValue(thisRef: Any?, property: KProperty<*>): Long =
+                preferences.getLong(key, default)
+            override fun setValue(thisRef: Any?, property: KProperty<*>, value: Long) =
+                preferences.edit { it.putLong(key, value) }
+        }
+
+    private fun nullableLongPref(
+        key: String,
+        default: Long,
+        fallbackOnNull: Long = default,
+    ): ReadWriteProperty<Any?, Long?> = object : ReadWriteProperty<Any?, Long?> {
+        override fun getValue(thisRef: Any?, property: KProperty<*>): Long? =
+            preferences.getLong(key, default)
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: Long?) =
+            preferences.edit { it.putLong(key, value ?: fallbackOnNull) }
+    }
+
     private fun normalizeCursorMoveTargetPair(value: String): String? {
         val trimmed = value.trim()
         return if (trimmed.length == 2) trimmed else null
@@ -1429,38 +1508,13 @@ object AppPreference {
             CANDIDATE_DEFAULT_EMPTY_HEIGHT_DP
         }
 
-    var clipboard_history_enable: Boolean?
-        get() = preferences.getBoolean(
-            CLIPBOARD_HISTORY_ENABLE.first, CLIPBOARD_HISTORY_ENABLE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(CLIPBOARD_HISTORY_ENABLE.first, value ?: false)
-        }
+    var clipboard_history_enable: Boolean? by nullableBooleanPref(CLIPBOARD_HISTORY_ENABLE.first, CLIPBOARD_HISTORY_ENABLE.second, false)
 
-    var custom_keyboard_two_words_output: Boolean?
-        get() = preferences.getBoolean(
-            CUSTOM_KEYBOARD_TWO_WORDS_OUTPUTS.first, CUSTOM_KEYBOARD_TWO_WORDS_OUTPUTS.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(CUSTOM_KEYBOARD_TWO_WORDS_OUTPUTS.first, value ?: false)
-        }
+    var custom_keyboard_two_words_output: Boolean? by nullableBooleanPref(CUSTOM_KEYBOARD_TWO_WORDS_OUTPUTS.first, CUSTOM_KEYBOARD_TWO_WORDS_OUTPUTS.second, false)
 
-    var tenkey_qwerty_switch_number_layout: Boolean?
-        get() = preferences.getBoolean(
-            TENKEY_SWITCH_QWERTY_PREFERENCE.first, TENKEY_SWITCH_QWERTY_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(TENKEY_SWITCH_QWERTY_PREFERENCE.first, value ?: false)
-        }
+    var tenkey_qwerty_switch_number_layout: Boolean? by nullableBooleanPref(TENKEY_SWITCH_QWERTY_PREFERENCE.first, TENKEY_SWITCH_QWERTY_PREFERENCE.second, false)
 
-    var tenkey_use_three_state_keyboard_preference: Boolean
-        get() = preferences.getBoolean(
-            TENKEY_USE_THREE_STATE_KEYBOARD_PREFERENCE.first,
-            TENKEY_USE_THREE_STATE_KEYBOARD_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(TENKEY_USE_THREE_STATE_KEYBOARD_PREFERENCE.first, value)
-        }
+    var tenkey_use_three_state_keyboard_preference: Boolean by booleanPref(TENKEY_USE_THREE_STATE_KEYBOARD_PREFERENCE.first, TENKEY_USE_THREE_STATE_KEYBOARD_PREFERENCE.second)
 
     var tenkey_number_symbol_key_gap_preference: Int
         get() = preferences.getInt(
@@ -1471,41 +1525,13 @@ object AppPreference {
             it.putInt(TENKEY_NUMBER_SYMBOL_KEY_GAP_PREFERENCE.first, value.coerceIn(0, 16))
         }
 
-    var tenkey_switch_number_to_qwerty_number_preference: Boolean
-        get() = preferences.getBoolean(
-            TENKEY_SWITCH_NUMBER_TO_QWERTY_NUMBER_PREFERENCE.first,
-            TENKEY_SWITCH_NUMBER_TO_QWERTY_NUMBER_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(TENKEY_SWITCH_NUMBER_TO_QWERTY_NUMBER_PREFERENCE.first, value)
-        }
+    var tenkey_switch_number_to_qwerty_number_preference: Boolean by booleanPref(TENKEY_SWITCH_NUMBER_TO_QWERTY_NUMBER_PREFERENCE.first, TENKEY_SWITCH_NUMBER_TO_QWERTY_NUMBER_PREFERENCE.second)
 
-    var tenkey_restore_input_mode_on_restart_preference: Boolean
-        get() = preferences.getBoolean(
-            TENKEY_RESTORE_INPUT_MODE_ON_RESTART_PREFERENCE.first,
-            TENKEY_RESTORE_INPUT_MODE_ON_RESTART_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(TENKEY_RESTORE_INPUT_MODE_ON_RESTART_PREFERENCE.first, value)
-        }
+    var tenkey_restore_input_mode_on_restart_preference: Boolean by booleanPref(TENKEY_RESTORE_INPUT_MODE_ON_RESTART_PREFERENCE.first, TENKEY_RESTORE_INPUT_MODE_ON_RESTART_PREFERENCE.second)
 
-    var tenkey_restore_input_mode_only_within_time_preference: Boolean
-        get() = preferences.getBoolean(
-            TENKEY_RESTORE_INPUT_MODE_ONLY_WITHIN_TIME_PREFERENCE.first,
-            TENKEY_RESTORE_INPUT_MODE_ONLY_WITHIN_TIME_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(TENKEY_RESTORE_INPUT_MODE_ONLY_WITHIN_TIME_PREFERENCE.first, value)
-        }
+    var tenkey_restore_input_mode_only_within_time_preference: Boolean by booleanPref(TENKEY_RESTORE_INPUT_MODE_ONLY_WITHIN_TIME_PREFERENCE.first, TENKEY_RESTORE_INPUT_MODE_ONLY_WITHIN_TIME_PREFERENCE.second)
 
-    var tenkey_restore_input_mode_timeout_minutes_preference: Int
-        get() = preferences.getInt(
-            TENKEY_RESTORE_INPUT_MODE_TIMEOUT_MINUTES_PREFERENCE.first,
-            TENKEY_RESTORE_INPUT_MODE_TIMEOUT_MINUTES_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(TENKEY_RESTORE_INPUT_MODE_TIMEOUT_MINUTES_PREFERENCE.first, value)
-        }
+    var tenkey_restore_input_mode_timeout_minutes_preference: Int by intPref(TENKEY_RESTORE_INPUT_MODE_TIMEOUT_MINUTES_PREFERENCE.first, TENKEY_RESTORE_INPUT_MODE_TIMEOUT_MINUTES_PREFERENCE.second)
 
     // Publish a complete restart snapshot together, including the timeout timestamp.
     // Keep apply() semantics: readers and listeners see the new state immediately.
@@ -1531,175 +1557,43 @@ object AppPreference {
         it.putLong(SUMIRE_LAST_INPUT_MODE_SAVED_AT_EPOCH_MILLIS_PREFERENCE.first, savedAtEpochMillis)
     }
 
-    var tenkey_last_input_mode_preference: String
-        get() = preferences.getString(
-            TENKEY_LAST_INPUT_MODE_PREFERENCE.first,
-            TENKEY_LAST_INPUT_MODE_PREFERENCE.second
-        ) ?: TENKEY_LAST_INPUT_MODE_PREFERENCE.second
-        set(value) = preferences.edit {
-            it.putString(TENKEY_LAST_INPUT_MODE_PREFERENCE.first, value)
-        }
+    var tenkey_last_input_mode_preference: String by stringPref(TENKEY_LAST_INPUT_MODE_PREFERENCE.first, TENKEY_LAST_INPUT_MODE_PREFERENCE.second)
 
-    var tenkey_last_input_mode_presentation_preference: String
-        get() = preferences.getString(
-            TENKEY_LAST_INPUT_MODE_PRESENTATION_PREFERENCE.first,
-            TENKEY_LAST_INPUT_MODE_PRESENTATION_PREFERENCE.second
-        ) ?: TENKEY_LAST_INPUT_MODE_PRESENTATION_PREFERENCE.second
-        set(value) = preferences.edit {
-            it.putString(TENKEY_LAST_INPUT_MODE_PRESENTATION_PREFERENCE.first, value)
-        }
+    var tenkey_last_input_mode_presentation_preference: String by stringPref(TENKEY_LAST_INPUT_MODE_PRESENTATION_PREFERENCE.first, TENKEY_LAST_INPUT_MODE_PRESENTATION_PREFERENCE.second)
 
-    var tenkey_last_qwerty_number_return_target_preference: String
-        get() = preferences.getString(
-            TENKEY_LAST_QWERTY_NUMBER_RETURN_TARGET_PREFERENCE.first,
-            TENKEY_LAST_QWERTY_NUMBER_RETURN_TARGET_PREFERENCE.second
-        ) ?: TENKEY_LAST_QWERTY_NUMBER_RETURN_TARGET_PREFERENCE.second
-        set(value) = preferences.edit {
-            it.putString(TENKEY_LAST_QWERTY_NUMBER_RETURN_TARGET_PREFERENCE.first, value)
-        }
+    var tenkey_last_qwerty_number_return_target_preference: String by stringPref(TENKEY_LAST_QWERTY_NUMBER_RETURN_TARGET_PREFERENCE.first, TENKEY_LAST_QWERTY_NUMBER_RETURN_TARGET_PREFERENCE.second)
 
-    var tenkey_last_input_mode_saved_at_epoch_millis_preference: Long
-        get() = preferences.getLong(
-            TENKEY_LAST_INPUT_MODE_SAVED_AT_EPOCH_MILLIS_PREFERENCE.first,
-            TENKEY_LAST_INPUT_MODE_SAVED_AT_EPOCH_MILLIS_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putLong(TENKEY_LAST_INPUT_MODE_SAVED_AT_EPOCH_MILLIS_PREFERENCE.first, value)
-        }
+    var tenkey_last_input_mode_saved_at_epoch_millis_preference: Long by longPref(TENKEY_LAST_INPUT_MODE_SAVED_AT_EPOCH_MILLIS_PREFERENCE.first, TENKEY_LAST_INPUT_MODE_SAVED_AT_EPOCH_MILLIS_PREFERENCE.second)
 
-    var tablet_tenkey_qwerty_switch_english_layout: Boolean
-        get() = preferences.getBoolean(
-            TABLET_TENKEY_SWITCH_QWERTY_PREFERENCE.first,
-            TABLET_TENKEY_SWITCH_QWERTY_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(TABLET_TENKEY_SWITCH_QWERTY_PREFERENCE.first, value)
-        }
+    var tablet_tenkey_qwerty_switch_english_layout: Boolean by booleanPref(TABLET_TENKEY_SWITCH_QWERTY_PREFERENCE.first, TABLET_TENKEY_SWITCH_QWERTY_PREFERENCE.second)
 
-    var tenkey_keymap_guide_layout: Boolean?
-        get() = preferences.getBoolean(
-            TENKEY_KEYMAP_GUIDE_PREFERENCE.first, TENKEY_KEYMAP_GUIDE_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(TENKEY_KEYMAP_GUIDE_PREFERENCE.first, value ?: true)
-        }
+    var tenkey_keymap_guide_layout: Boolean? by nullableBooleanPref(TENKEY_KEYMAP_GUIDE_PREFERENCE.first, TENKEY_KEYMAP_GUIDE_PREFERENCE.second, true)
 
-    var tenkey_keymap_guide_english: Boolean
-        get() = preferences.getBoolean(
-            TENKEY_KEYMAP_GUIDE_ENGLISH_PREFERENCE.first,
-            TENKEY_KEYMAP_GUIDE_ENGLISH_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(TENKEY_KEYMAP_GUIDE_ENGLISH_PREFERENCE.first, value)
-        }
+    var tenkey_keymap_guide_english: Boolean by booleanPref(TENKEY_KEYMAP_GUIDE_ENGLISH_PREFERENCE.first, TENKEY_KEYMAP_GUIDE_ENGLISH_PREFERENCE.second)
 
-    var tenkey_keymap_guide_number: Boolean
-        get() = preferences.getBoolean(
-            TENKEY_KEYMAP_GUIDE_NUMBER_PREFERENCE.first,
-            TENKEY_KEYMAP_GUIDE_NUMBER_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(TENKEY_KEYMAP_GUIDE_NUMBER_PREFERENCE.first, value)
-        }
+    var tenkey_keymap_guide_number: Boolean by booleanPref(TENKEY_KEYMAP_GUIDE_NUMBER_PREFERENCE.first, TENKEY_KEYMAP_GUIDE_NUMBER_PREFERENCE.second)
 
-    var flick_keymap_guide_layout: Boolean?
-        get() = preferences.getBoolean(
-            FLICK_KEYMAP_GUIDE_PREFERENCE.first, FLICK_KEYMAP_GUIDE_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(FLICK_KEYMAP_GUIDE_PREFERENCE.first, value ?: false)
-        }
+    var flick_keymap_guide_layout: Boolean? by nullableBooleanPref(FLICK_KEYMAP_GUIDE_PREFERENCE.first, FLICK_KEYMAP_GUIDE_PREFERENCE.second, false)
 
-    var sumire_keymap_guide_japanese: Boolean
-        get() = preferences.getBoolean(
-            SUMIRE_KEYMAP_GUIDE_JAPANESE_PREFERENCE.first,
-            SUMIRE_KEYMAP_GUIDE_JAPANESE_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SUMIRE_KEYMAP_GUIDE_JAPANESE_PREFERENCE.first, value)
-        }
+    var sumire_keymap_guide_japanese: Boolean by booleanPref(SUMIRE_KEYMAP_GUIDE_JAPANESE_PREFERENCE.first, SUMIRE_KEYMAP_GUIDE_JAPANESE_PREFERENCE.second)
 
-    var sumire_keymap_guide_english: Boolean
-        get() = preferences.getBoolean(
-            SUMIRE_KEYMAP_GUIDE_ENGLISH_PREFERENCE.first,
-            SUMIRE_KEYMAP_GUIDE_ENGLISH_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SUMIRE_KEYMAP_GUIDE_ENGLISH_PREFERENCE.first, value)
-        }
+    var sumire_keymap_guide_english: Boolean by booleanPref(SUMIRE_KEYMAP_GUIDE_ENGLISH_PREFERENCE.first, SUMIRE_KEYMAP_GUIDE_ENGLISH_PREFERENCE.second)
 
-    var sumire_keymap_guide_number: Boolean
-        get() = preferences.getBoolean(
-            SUMIRE_KEYMAP_GUIDE_NUMBER_PREFERENCE.first,
-            SUMIRE_KEYMAP_GUIDE_NUMBER_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SUMIRE_KEYMAP_GUIDE_NUMBER_PREFERENCE.first, value)
-        }
+    var sumire_keymap_guide_number: Boolean by booleanPref(SUMIRE_KEYMAP_GUIDE_NUMBER_PREFERENCE.first, SUMIRE_KEYMAP_GUIDE_NUMBER_PREFERENCE.second)
 
-    var flick_guide_text_size_sp_preference: Int?
-        get() = preferences.getInt(
-            FLICK_GUIDE_TEXT_SIZE_SP_PREFERENCE.first,
-            FLICK_GUIDE_TEXT_SIZE_SP_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                FLICK_GUIDE_TEXT_SIZE_SP_PREFERENCE.first,
-                value ?: FLICK_GUIDE_TEXT_SIZE_SP_PREFERENCE.second
-            )
-        }
+    var flick_guide_text_size_sp_preference: Int? by nullableIntPref(FLICK_GUIDE_TEXT_SIZE_SP_PREFERENCE.first, FLICK_GUIDE_TEXT_SIZE_SP_PREFERENCE.second)
 
-    var flick_guide_max_characters_preference: Int?
-        get() = preferences.getInt(
-            FLICK_GUIDE_MAX_CHARACTERS_PREFERENCE.first,
-            FLICK_GUIDE_MAX_CHARACTERS_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                FLICK_GUIDE_MAX_CHARACTERS_PREFERENCE.first,
-                value ?: FLICK_GUIDE_MAX_CHARACTERS_PREFERENCE.second
-            )
-        }
+    var flick_guide_max_characters_preference: Int? by nullableIntPref(FLICK_GUIDE_MAX_CHARACTERS_PREFERENCE.first, FLICK_GUIDE_MAX_CHARACTERS_PREFERENCE.second)
 
-    var qwerty_show_ime_button: Boolean?
-        get() = preferences.getBoolean(
-            QWERTY_SHOW_IME_SWITCH_BUTTON.first, QWERTY_SHOW_IME_SWITCH_BUTTON.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_SHOW_IME_SWITCH_BUTTON.first, value ?: true)
-        }
+    var qwerty_show_ime_button: Boolean? by nullableBooleanPref(QWERTY_SHOW_IME_SWITCH_BUTTON.first, QWERTY_SHOW_IME_SWITCH_BUTTON.second, true)
 
-    var qwerty_show_emoji_button: Boolean?
-        get() = preferences.getBoolean(
-            QWERTY_SHOW_EMOJI_BUTTON.first, QWERTY_SHOW_EMOJI_BUTTON.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_SHOW_EMOJI_BUTTON.first, value ?: false)
-        }
+    var qwerty_show_emoji_button: Boolean? by nullableBooleanPref(QWERTY_SHOW_EMOJI_BUTTON.first, QWERTY_SHOW_EMOJI_BUTTON.second, false)
 
-    var qwerty_show_cursor_buttons: Boolean?
-        get() = preferences.getBoolean(
-            QWERTY_SHOW_CURSOR_BUTTONS.first, QWERTY_SHOW_CURSOR_BUTTONS.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_SHOW_CURSOR_BUTTONS.first, value ?: false)
-        }
+    var qwerty_show_cursor_buttons: Boolean? by nullableBooleanPref(QWERTY_SHOW_CURSOR_BUTTONS.first, QWERTY_SHOW_CURSOR_BUTTONS.second, false)
 
-    var qwerty_show_keymap_symbols: Boolean?
-        get() = preferences.getBoolean(
-            QWERTY_SHOW_KEYMAP_SYMBOLS.first, QWERTY_SHOW_KEYMAP_SYMBOLS.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_SHOW_KEYMAP_SYMBOLS.first, value ?: false)
-        }
+    var qwerty_show_keymap_symbols: Boolean? by nullableBooleanPref(QWERTY_SHOW_KEYMAP_SYMBOLS.first, QWERTY_SHOW_KEYMAP_SYMBOLS.second, false)
 
-    var qwerty_show_number_buttons: Boolean?
-        get() = preferences.getBoolean(
-            QWERTY_SHOW_NUMBER_BUTTONS.first, QWERTY_SHOW_NUMBER_BUTTONS.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_SHOW_NUMBER_BUTTONS.first, value ?: true)
-        }
+    var qwerty_show_number_buttons: Boolean? by nullableBooleanPref(QWERTY_SHOW_NUMBER_BUTTONS.first, QWERTY_SHOW_NUMBER_BUTTONS.second, true)
 
     fun getQwertyNumberKeyFlickUpChars(): Map<String, String> =
         readQwertyNumberKeyFlickChars(QWERTY_NUMBER_KEY_FLICK_UP_CHARS.first)
@@ -1721,67 +1615,19 @@ object AppPreference {
         )
     }
 
-    var qwerty_show_switch_romaji_english_button: Boolean?
-        get() = preferences.getBoolean(
-            QWERTY_SHOW_SWITCH_ROMAJI_ENGLISH.first, QWERTY_SHOW_SWITCH_ROMAJI_ENGLISH.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_SHOW_SWITCH_ROMAJI_ENGLISH.first, value ?: true)
-        }
+    var qwerty_show_switch_romaji_english_button: Boolean? by nullableBooleanPref(QWERTY_SHOW_SWITCH_ROMAJI_ENGLISH.first, QWERTY_SHOW_SWITCH_ROMAJI_ENGLISH.second, true)
 
-    var qwerty_english_direct_input_preference: Boolean
-        get() = preferences.getBoolean(
-            QWERTY_ENGLISH_DIRECT_INPUT_PREFERENCE.first,
-            QWERTY_ENGLISH_DIRECT_INPUT_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_ENGLISH_DIRECT_INPUT_PREFERENCE.first, value)
-        }
+    var qwerty_english_direct_input_preference: Boolean by booleanPref(QWERTY_ENGLISH_DIRECT_INPUT_PREFERENCE.first, QWERTY_ENGLISH_DIRECT_INPUT_PREFERENCE.second)
 
-    var qwerty_english_autocorrect_preference: Boolean
-        get() = preferences.getBoolean(
-            QWERTY_ENGLISH_AUTOCORRECT_PREFERENCE.first,
-            QWERTY_ENGLISH_AUTOCORRECT_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_ENGLISH_AUTOCORRECT_PREFERENCE.first, value)
-        }
+    var qwerty_english_autocorrect_preference: Boolean by booleanPref(QWERTY_ENGLISH_AUTOCORRECT_PREFERENCE.first, QWERTY_ENGLISH_AUTOCORRECT_PREFERENCE.second)
 
-    var qwerty_english_double_space_period_preference: Boolean
-        get() = preferences.getBoolean(
-            QWERTY_ENGLISH_DOUBLE_SPACE_PERIOD_PREFERENCE.first,
-            QWERTY_ENGLISH_DOUBLE_SPACE_PERIOD_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_ENGLISH_DOUBLE_SPACE_PERIOD_PREFERENCE.first, value)
-        }
+    var qwerty_english_double_space_period_preference: Boolean by booleanPref(QWERTY_ENGLISH_DOUBLE_SPACE_PERIOD_PREFERENCE.first, QWERTY_ENGLISH_DOUBLE_SPACE_PERIOD_PREFERENCE.second)
 
-    var qwerty_glide_input_preference: Boolean
-        get() = preferences.getBoolean(
-            QWERTY_GLIDE_INPUT_PREFERENCE.first,
-            QWERTY_GLIDE_INPUT_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_GLIDE_INPUT_PREFERENCE.first, value)
-        }
+    var qwerty_glide_input_preference: Boolean by booleanPref(QWERTY_GLIDE_INPUT_PREFERENCE.first, QWERTY_GLIDE_INPUT_PREFERENCE.second)
 
-    var qwerty_romaji_glide_input_preference: Boolean
-        get() = preferences.getBoolean(
-            QWERTY_ROMAJI_GLIDE_INPUT_PREFERENCE.first,
-            QWERTY_ROMAJI_GLIDE_INPUT_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_ROMAJI_GLIDE_INPUT_PREFERENCE.first, value)
-        }
+    var qwerty_romaji_glide_input_preference: Boolean by booleanPref(QWERTY_ROMAJI_GLIDE_INPUT_PREFERENCE.first, QWERTY_ROMAJI_GLIDE_INPUT_PREFERENCE.second)
 
-    var qwerty_romaji_glide_delete_by_word_preference: Boolean
-        get() = preferences.getBoolean(
-            QWERTY_ROMAJI_GLIDE_DELETE_BY_WORD_PREFERENCE.first,
-            QWERTY_ROMAJI_GLIDE_DELETE_BY_WORD_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_ROMAJI_GLIDE_DELETE_BY_WORD_PREFERENCE.first, value)
-        }
+    var qwerty_romaji_glide_delete_by_word_preference: Boolean by booleanPref(QWERTY_ROMAJI_GLIDE_DELETE_BY_WORD_PREFERENCE.first, QWERTY_ROMAJI_GLIDE_DELETE_BY_WORD_PREFERENCE.second)
 
     var qwerty_glide_trail_fade_ms_preference: Int
         get() = preferences.getInt(
@@ -1801,134 +1647,36 @@ object AppPreference {
             it.putInt(QWERTY_GLIDE_TRAIL_WIDTH_TENTHS_DP_PREFERENCE.first, value.coerceIn(30, 140))
         }
 
-    var qwerty_glide_commit_previous_candidate_on_new_glide_preference: Boolean
-        get() = preferences.getBoolean(
-            QWERTY_GLIDE_COMMIT_PREVIOUS_CANDIDATE_ON_NEW_GLIDE_PREFERENCE.first,
-            QWERTY_GLIDE_COMMIT_PREVIOUS_CANDIDATE_ON_NEW_GLIDE_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(
-                QWERTY_GLIDE_COMMIT_PREVIOUS_CANDIDATE_ON_NEW_GLIDE_PREFERENCE.first,
-                value
-            )
-        }
+    var qwerty_glide_commit_previous_candidate_on_new_glide_preference: Boolean by booleanPref(QWERTY_GLIDE_COMMIT_PREVIOUS_CANDIDATE_ON_NEW_GLIDE_PREFERENCE.first, QWERTY_GLIDE_COMMIT_PREVIOUS_CANDIDATE_ON_NEW_GLIDE_PREFERENCE.second)
 
-    var qwerty_glide_insert_space_after_committing_previous_candidate_preference: Boolean
-        get() = preferences.getBoolean(
-            QWERTY_GLIDE_INSERT_SPACE_AFTER_COMMITTING_PREVIOUS_CANDIDATE_PREFERENCE.first,
-            QWERTY_GLIDE_INSERT_SPACE_AFTER_COMMITTING_PREVIOUS_CANDIDATE_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(
-                QWERTY_GLIDE_INSERT_SPACE_AFTER_COMMITTING_PREVIOUS_CANDIDATE_PREFERENCE.first,
-                value
-            )
-        }
+    var qwerty_glide_insert_space_after_committing_previous_candidate_preference: Boolean by booleanPref(QWERTY_GLIDE_INSERT_SPACE_AFTER_COMMITTING_PREVIOUS_CANDIDATE_PREFERENCE.first, QWERTY_GLIDE_INSERT_SPACE_AFTER_COMMITTING_PREVIOUS_CANDIDATE_PREFERENCE.second)
 
-    var switch_qwerty_password: Boolean?
-        get() = preferences.getBoolean(
-            SWITCH_QWERTY_PASSWORD.first, SWITCH_QWERTY_PASSWORD.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SWITCH_QWERTY_PASSWORD.first, value ?: false)
-        }
+    var switch_qwerty_password: Boolean? by nullableBooleanPref(SWITCH_QWERTY_PASSWORD.first, SWITCH_QWERTY_PASSWORD.second, false)
 
-    var landscape_force_qwerty_preference: Boolean
-        get() = preferences.getBoolean(
-            LANDSCAPE_FORCE_QWERTY_PREFERENCE.first,
-            LANDSCAPE_FORCE_QWERTY_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(LANDSCAPE_FORCE_QWERTY_PREFERENCE.first, value)
-        }
+    var landscape_force_qwerty_preference: Boolean by booleanPref(LANDSCAPE_FORCE_QWERTY_PREFERENCE.first, LANDSCAPE_FORCE_QWERTY_PREFERENCE.second)
 
     fun isFullscreenModeAllowed(defaultValue: Boolean): Boolean =
         preferences.getBoolean(ALLOW_FULLSCREEN_MODE_KEY, defaultValue)
 
-    var inline_suggestion_enabled_preference: Boolean
-        get() = preferences.getBoolean(
-            INLINE_SUGGESTION_ENABLED_PREFERENCE.first,
-            INLINE_SUGGESTION_ENABLED_PREFERENCE.second,
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(INLINE_SUGGESTION_ENABLED_PREFERENCE.first, value)
-        }
+    var inline_suggestion_enabled_preference: Boolean by booleanPref(INLINE_SUGGESTION_ENABLED_PREFERENCE.first, INLINE_SUGGESTION_ENABLED_PREFERENCE.second,)
 
-    var landscape_force_qwerty_romaji_preference: Boolean
-        get() = preferences.getBoolean(
-            LANDSCAPE_FORCE_QWERTY_ROMAJI_PREFERENCE.first,
-            LANDSCAPE_FORCE_QWERTY_ROMAJI_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(LANDSCAPE_FORCE_QWERTY_ROMAJI_PREFERENCE.first, value)
-        }
+    var landscape_force_qwerty_romaji_preference: Boolean by booleanPref(LANDSCAPE_FORCE_QWERTY_ROMAJI_PREFERENCE.first, LANDSCAPE_FORCE_QWERTY_ROMAJI_PREFERENCE.second)
 
-    var qwerty_enable_flick_up_preference: Boolean?
-        get() = preferences.getBoolean(
-            QWERTY_ENABLE_FLICK_UP_WINDOW.first, QWERTY_ENABLE_FLICK_UP_WINDOW.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_ENABLE_FLICK_UP_WINDOW.first, value ?: false)
-        }
+    var qwerty_enable_flick_up_preference: Boolean? by nullableBooleanPref(QWERTY_ENABLE_FLICK_UP_WINDOW.first, QWERTY_ENABLE_FLICK_UP_WINDOW.second, false)
 
-    var qwerty_enable_flick_down_preference: Boolean?
-        get() = preferences.getBoolean(
-            QWERTY_ENABLE_FLICK_DOWN_WINDOW.first, QWERTY_ENABLE_FLICK_DOWN_WINDOW.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_ENABLE_FLICK_DOWN_WINDOW.first, value ?: false)
-        }
+    var qwerty_enable_flick_down_preference: Boolean? by nullableBooleanPref(QWERTY_ENABLE_FLICK_DOWN_WINDOW.first, QWERTY_ENABLE_FLICK_DOWN_WINDOW.second, false)
 
-    var qwerty_romaji_initial_input_mode_preference: String
-        get() = preferences.getString(
-            QWERTY_ROMAJI_INITIAL_INPUT_MODE.first, QWERTY_ROMAJI_INITIAL_INPUT_MODE.second
-        ) ?: QWERTY_ROMAJI_INITIAL_INPUT_MODE.second
-        set(value) = preferences.edit {
-            it.putString(QWERTY_ROMAJI_INITIAL_INPUT_MODE.first, value)
-        }
+    var qwerty_romaji_initial_input_mode_preference: String by stringPref(QWERTY_ROMAJI_INITIAL_INPUT_MODE.first, QWERTY_ROMAJI_INITIAL_INPUT_MODE.second)
 
-    var qwerty_enable_zenkaku_space_preference: Boolean?
-        get() = preferences.getBoolean(
-            QWERTY_ZENKAKU_SPACE_PREFERENCE.first, QWERTY_ZENKAKU_SPACE_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_ZENKAKU_SPACE_PREFERENCE.first, value ?: false)
-        }
+    var qwerty_enable_zenkaku_space_preference: Boolean? by nullableBooleanPref(QWERTY_ZENKAKU_SPACE_PREFERENCE.first, QWERTY_ZENKAKU_SPACE_PREFERENCE.second, false)
 
-    var qwerty_romaji_hankaku_number_preference: Boolean?
-        get() = preferences.getBoolean(
-            QWERTY_ROMAJI_HANKAKU_NUMBER_PREFERENCE.first,
-            QWERTY_ROMAJI_HANKAKU_NUMBER_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_ROMAJI_HANKAKU_NUMBER_PREFERENCE.first, value ?: false)
-        }
+    var qwerty_romaji_hankaku_number_preference: Boolean? by nullableBooleanPref(QWERTY_ROMAJI_HANKAKU_NUMBER_PREFERENCE.first, QWERTY_ROMAJI_HANKAKU_NUMBER_PREFERENCE.second, false)
 
-    var qwerty_romaji_hankaku_symbol_preference: Boolean?
-        get() = preferences.getBoolean(
-            QWERTY_ROMAJI_HANKAKU_SYMBOL_PREFERENCE.first,
-            QWERTY_ROMAJI_HANKAKU_SYMBOL_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_ROMAJI_HANKAKU_SYMBOL_PREFERENCE.first, value ?: false)
-        }
+    var qwerty_romaji_hankaku_symbol_preference: Boolean? by nullableBooleanPref(QWERTY_ROMAJI_HANKAKU_SYMBOL_PREFERENCE.first, QWERTY_ROMAJI_HANKAKU_SYMBOL_PREFERENCE.second, false)
 
-    var qwerty_show_popup_window: Boolean?
-        get() = preferences.getBoolean(
-            QWERTY_SHOW_POPUP_WINDOW.first, QWERTY_SHOW_POPUP_WINDOW.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_SHOW_POPUP_WINDOW.first, value ?: true)
-        }
+    var qwerty_show_popup_window: Boolean? by nullableBooleanPref(QWERTY_SHOW_POPUP_WINDOW.first, QWERTY_SHOW_POPUP_WINDOW.second, true)
 
-    var key_popup_use_custom_color: Boolean
-        get() = preferences.getBoolean(
-            KEY_POPUP_USE_CUSTOM_COLOR.first,
-            KEY_POPUP_USE_CUSTOM_COLOR.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(KEY_POPUP_USE_CUSTOM_COLOR.first, value)
-        }
+    var key_popup_use_custom_color: Boolean by booleanPref(KEY_POPUP_USE_CUSTOM_COLOR.first, KEY_POPUP_USE_CUSTOM_COLOR.second)
 
     var key_popup_background_color: Int
         get() = readIntPreference(
@@ -1945,30 +1693,11 @@ object AppPreference {
             it.putInt(KEY_POPUP_TEXT_COLOR.first, value)
         }
 
-    var show_candidates_password: Boolean?
-        get() = preferences.getBoolean(
-            CANDIDATE_IN_PASSWORD.first, CANDIDATE_IN_PASSWORD.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(CANDIDATE_IN_PASSWORD.first, value ?: true)
-        }
+    var show_candidates_password: Boolean? by nullableBooleanPref(CANDIDATE_IN_PASSWORD.first, CANDIDATE_IN_PASSWORD.second, true)
 
-    var type_null_input_behavior_preference: String?
-        get() = preferences.getString(
-            TYPE_NULL_INPUT_BEHAVIOR.first,
-            TYPE_NULL_INPUT_BEHAVIOR.second
-        )
-        set(value) = preferences.edit {
-            it.putString(TYPE_NULL_INPUT_BEHAVIOR.first, value ?: TYPE_NULL_INPUT_BEHAVIOR.second)
-        }
+    var type_null_input_behavior_preference: String? by nullableStringPref(TYPE_NULL_INPUT_BEHAVIOR.first, TYPE_NULL_INPUT_BEHAVIOR.second)
 
-    var qwerty_show_kutouten_buttons: Boolean?
-        get() = preferences.getBoolean(
-            QWERTY_SHOW_KUTOUTEN_BUTTONS.first, QWERTY_SHOW_KUTOUTEN_BUTTONS.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_SHOW_KUTOUTEN_BUTTONS.first, value ?: false)
-        }
+    var qwerty_show_kutouten_buttons: Boolean? by nullableBooleanPref(QWERTY_SHOW_KUTOUTEN_BUTTONS.first, QWERTY_SHOW_KUTOUTEN_BUTTONS.second, false)
 
     var keyboard_order: List<KeyboardType>
         get() {
@@ -2008,14 +1737,7 @@ object AppPreference {
     val has_setting_home_frequent_keys: Boolean
         get() = preferences.contains(SETTING_HOME_FREQUENT_KEYS.first)
 
-    var setting_use_new_home_screen_preference: Boolean
-        get() = preferences.getBoolean(
-            SETTING_USE_NEW_HOME_SCREEN.first,
-            SETTING_USE_NEW_HOME_SCREEN.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SETTING_USE_NEW_HOME_SCREEN.first, value)
-        }
+    var setting_use_new_home_screen_preference: Boolean by booleanPref(SETTING_USE_NEW_HOME_SCREEN.first, SETTING_USE_NEW_HOME_SCREEN.second)
 
     var candidate_tab_order: List<CandidateTab>
         get() {
@@ -2070,11 +1792,7 @@ object AppPreference {
             it.putString(DEFAULT_EMOJI_SKIN_TONE_PREFERENCE.first, skinTone)
         }
 
-    var vibration_preference: Boolean?
-        get() = preferences.getBoolean(VIBRATION_PREFERENCE.first, VIBRATION_PREFERENCE.second)
-        set(value) = preferences.edit {
-            it.putBoolean(VIBRATION_PREFERENCE.first, value ?: false)
-        }
+    var vibration_preference: Boolean? by nullableBooleanPref(VIBRATION_PREFERENCE.first, VIBRATION_PREFERENCE.second, false)
 
     var vibration_duration_ms_preference: Int
         get() = preferences.getInt(
@@ -2085,44 +1803,15 @@ object AppPreference {
             it.putInt(VIBRATION_DURATION_MS_PREFERENCE.first, value.coerceIn(1, 50))
         }
 
-    var ng_word_preference: Boolean?
-        get() = preferences.getBoolean(
-            NG_WORD_ENABLE_PREFERENCE.first, NG_WORD_ENABLE_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(NG_WORD_ENABLE_PREFERENCE.first, value ?: true)
-        }
+    var ng_word_preference: Boolean? by nullableBooleanPref(NG_WORD_ENABLE_PREFERENCE.first, NG_WORD_ENABLE_PREFERENCE.second, true)
 
-    var vibration_timing_preference: String?
-        get() = preferences.getString(
-            VIBRATION_TIMING_PREFERENCE.first, VIBRATION_TIMING_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putString(VIBRATION_TIMING_PREFERENCE.first, value ?: "both")
-        }
+    var vibration_timing_preference: String? by nullableStringPref(VIBRATION_TIMING_PREFERENCE.first, VIBRATION_TIMING_PREFERENCE.second, "both")
 
-    var key_sound_preference: Boolean?
-        get() = preferences.getBoolean(KEY_SOUND_PREFERENCE.first, KEY_SOUND_PREFERENCE.second)
-        set(value) = preferences.edit {
-            it.putBoolean(KEY_SOUND_PREFERENCE.first, value ?: false)
-        }
+    var key_sound_preference: Boolean? by nullableBooleanPref(KEY_SOUND_PREFERENCE.first, KEY_SOUND_PREFERENCE.second, false)
 
-    var key_sound_volume_percent_preference: Int?
-        get() = preferences.getInt(
-            KEY_SOUND_VOLUME_PERCENT_PREFERENCE.first,
-            KEY_SOUND_VOLUME_PERCENT_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(KEY_SOUND_VOLUME_PERCENT_PREFERENCE.first, value ?: 0)
-        }
+    var key_sound_volume_percent_preference: Int? by nullableIntPref(KEY_SOUND_VOLUME_PERCENT_PREFERENCE.first, KEY_SOUND_VOLUME_PERCENT_PREFERENCE.second, 0)
 
-    var flick_sensitivity_preference: Int?
-        get() = preferences.getInt(
-            FLICK_SENSITIVITY.first, FLICK_SENSITIVITY.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(FLICK_SENSITIVITY.first, value ?: 100)
-        }
+    var flick_sensitivity_preference: Int? by nullableIntPref(FLICK_SENSITIVITY.first, FLICK_SENSITIVITY.second, 100)
 
     var flick_threshold_shape_preference: String
         get() = preferences.getString(
@@ -2173,21 +1862,11 @@ object AppPreference {
     val sumire_show_long_press_popup_preference: Boolean
         get() = preferences.getBoolean(SUMIRE_SHOW_LONG_PRESS_POPUP_KEY, true)
 
-    var sumire_mode_key_highlight_preference: Boolean
-        get() = preferences.getBoolean(SUMIRE_MODE_KEY_HIGHLIGHT_KEY, false)
-        set(value) = preferences.edit { it.putBoolean(SUMIRE_MODE_KEY_HIGHLIGHT_KEY, value) }
+    var sumire_mode_key_highlight_preference: Boolean by booleanPref(SUMIRE_MODE_KEY_HIGHLIGHT_KEY, false)
 
-    var independent_multi_touch_preference: Boolean
-        get() = preferences.getBoolean(INDEPENDENT_MULTI_TOUCH_KEY, false)
-        set(value) = preferences.edit { it.putBoolean(INDEPENDENT_MULTI_TOUCH_KEY, value) }
+    var independent_multi_touch_preference: Boolean by booleanPref(INDEPENDENT_MULTI_TOUCH_KEY, false)
 
-    var long_press_timeout_preference: Int?
-        get() = preferences.getInt(
-            LONG_PRESS_TIMEOUT.first, LONG_PRESS_TIMEOUT.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(LONG_PRESS_TIMEOUT.first, value ?: 300)
-        }
+    var long_press_timeout_preference: Int? by nullableIntPref(LONG_PRESS_TIMEOUT.first, LONG_PRESS_TIMEOUT.second, 300)
 
     var delete_long_press_conversion_behavior: String
         get() = preferences.getString(
@@ -2198,13 +1877,7 @@ object AppPreference {
             it.putString(DELETE_LONG_PRESS_CONVERSION_BEHAVIOR.first, value)
         }
 
-    var n_best_preference: Int?
-        get() = preferences.getInt(
-            N_BEST_PREFERENCE.first, N_BEST_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(N_BEST_PREFERENCE.first, value ?: 4)
-        }
+    var n_best_preference: Int? by nullableIntPref(N_BEST_PREFERENCE.first, N_BEST_PREFERENCE.second, 4)
 
     var conversion_beam_width_preference: Int
         get() = preferences.getInt(
@@ -2215,14 +1888,7 @@ object AppPreference {
             it.putInt(CONVERSION_BEAM_WIDTH_PREFERENCE.first, value.coerceIn(1, 100))
         }
 
-    var incremental_conversion_session_preference: Boolean
-        get() = preferences.getBoolean(
-            INCREMENTAL_CONVERSION_SESSION_PREFERENCE.first,
-            INCREMENTAL_CONVERSION_SESSION_PREFERENCE.second,
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(INCREMENTAL_CONVERSION_SESSION_PREFERENCE.first, value)
-        }
+    var incremental_conversion_session_preference: Boolean by booleanPref(INCREMENTAL_CONVERSION_SESSION_PREFERENCE.first, INCREMENTAL_CONVERSION_SESSION_PREFERENCE.second,)
 
     var date_candidate_config: DateCandidateConfig
         get() {
@@ -2364,32 +2030,11 @@ object AppPreference {
         is Precision.SignificantDigits -> digits.toString()
     }
 
-    var japanese_prediction_enable_preference: Boolean
-        get() = preferences.getBoolean(
-            JAPANESE_PREDICTION_ENABLE_PREFERENCE.first,
-            JAPANESE_PREDICTION_ENABLE_PREFERENCE.second,
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(JAPANESE_PREDICTION_ENABLE_PREFERENCE.first, value)
-        }
+    var japanese_prediction_enable_preference: Boolean by booleanPref(JAPANESE_PREDICTION_ENABLE_PREFERENCE.first, JAPANESE_PREDICTION_ENABLE_PREFERENCE.second,)
 
-    var english_prediction_enable_preference: Boolean
-        get() = preferences.getBoolean(
-            ENGLISH_PREDICTION_ENABLE_PREFERENCE.first,
-            ENGLISH_PREDICTION_ENABLE_PREFERENCE.second,
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(ENGLISH_PREDICTION_ENABLE_PREFERENCE.first, value)
-        }
+    var english_prediction_enable_preference: Boolean by booleanPref(ENGLISH_PREDICTION_ENABLE_PREFERENCE.first, ENGLISH_PREDICTION_ENABLE_PREFERENCE.second,)
 
-    var system_dictionary_prediction_enable_preference: Boolean
-        get() = preferences.getBoolean(
-            SYSTEM_DICTIONARY_PREDICTION_ENABLE_PREFERENCE.first,
-            SYSTEM_DICTIONARY_PREDICTION_ENABLE_PREFERENCE.second,
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SYSTEM_DICTIONARY_PREDICTION_ENABLE_PREFERENCE.first, value)
-        }
+    var system_dictionary_prediction_enable_preference: Boolean by booleanPref(SYSTEM_DICTIONARY_PREDICTION_ENABLE_PREFERENCE.first, SYSTEM_DICTIONARY_PREDICTION_ENABLE_PREFERENCE.second,)
 
     var prediction_minimum_input_length_preference: Int
         get() = preferences.getInt(
@@ -2463,86 +2108,23 @@ object AppPreference {
             it.putString(PREDICTION_AGGRESSIVENESS_PREFERENCE.first, value)
         }
 
-    var system_user_dictionary_prediction_enable_preference: Boolean
-        get() = preferences.getBoolean(
-            SYSTEM_USER_DICTIONARY_PREDICTION_ENABLE_PREFERENCE.first,
-            SYSTEM_USER_DICTIONARY_PREDICTION_ENABLE_PREFERENCE.second,
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SYSTEM_USER_DICTIONARY_PREDICTION_ENABLE_PREFERENCE.first, value)
-        }
+    var system_user_dictionary_prediction_enable_preference: Boolean by booleanPref(SYSTEM_USER_DICTIONARY_PREDICTION_ENABLE_PREFERENCE.first, SYSTEM_USER_DICTIONARY_PREDICTION_ENABLE_PREFERENCE.second,)
 
-    var reading_correction_prediction_enable_preference: Boolean
-        get() = preferences.getBoolean(
-            READING_CORRECTION_PREDICTION_ENABLE_PREFERENCE.first,
-            READING_CORRECTION_PREDICTION_ENABLE_PREFERENCE.second,
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(READING_CORRECTION_PREDICTION_ENABLE_PREFERENCE.first, value)
-        }
+    var reading_correction_prediction_enable_preference: Boolean by booleanPref(READING_CORRECTION_PREDICTION_ENABLE_PREFERENCE.first, READING_CORRECTION_PREDICTION_ENABLE_PREFERENCE.second,)
 
-    var proverb_prediction_enable_preference: Boolean
-        get() = preferences.getBoolean(
-            PROVERB_PREDICTION_ENABLE_PREFERENCE.first,
-            PROVERB_PREDICTION_ENABLE_PREFERENCE.second,
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(PROVERB_PREDICTION_ENABLE_PREFERENCE.first, value)
-        }
+    var proverb_prediction_enable_preference: Boolean by booleanPref(PROVERB_PREDICTION_ENABLE_PREFERENCE.first, PROVERB_PREDICTION_ENABLE_PREFERENCE.second,)
 
-    var external_mozc_prediction_enable_preference: Boolean
-        get() = preferences.getBoolean(
-            EXTERNAL_MOZC_PREDICTION_ENABLE_PREFERENCE.first,
-            EXTERNAL_MOZC_PREDICTION_ENABLE_PREFERENCE.second,
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(EXTERNAL_MOZC_PREDICTION_ENABLE_PREFERENCE.first, value)
-        }
+    var external_mozc_prediction_enable_preference: Boolean by booleanPref(EXTERNAL_MOZC_PREDICTION_ENABLE_PREFERENCE.first, EXTERNAL_MOZC_PREDICTION_ENABLE_PREFERENCE.second,)
 
-    var symbol_emoji_prediction_enable_preference: Boolean
-        get() = preferences.getBoolean(
-            SYMBOL_EMOJI_PREDICTION_ENABLE_PREFERENCE.first,
-            SYMBOL_EMOJI_PREDICTION_ENABLE_PREFERENCE.second,
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SYMBOL_EMOJI_PREDICTION_ENABLE_PREFERENCE.first, value)
-        }
+    var symbol_emoji_prediction_enable_preference: Boolean by booleanPref(SYMBOL_EMOJI_PREDICTION_ENABLE_PREFERENCE.first, SYMBOL_EMOJI_PREDICTION_ENABLE_PREFERENCE.second,)
 
-    var symbol_candidate_enable_preference: Boolean
-        get() = preferences.getBoolean(
-            SYMBOL_CANDIDATE_ENABLE_PREFERENCE.first,
-            SYMBOL_CANDIDATE_ENABLE_PREFERENCE.second,
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SYMBOL_CANDIDATE_ENABLE_PREFERENCE.first, value)
-        }
+    var symbol_candidate_enable_preference: Boolean by booleanPref(SYMBOL_CANDIDATE_ENABLE_PREFERENCE.first, SYMBOL_CANDIDATE_ENABLE_PREFERENCE.second,)
 
-    var emoji_candidate_enable_preference: Boolean
-        get() = preferences.getBoolean(
-            EMOJI_CANDIDATE_ENABLE_PREFERENCE.first,
-            EMOJI_CANDIDATE_ENABLE_PREFERENCE.second,
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(EMOJI_CANDIDATE_ENABLE_PREFERENCE.first, value)
-        }
+    var emoji_candidate_enable_preference: Boolean by booleanPref(EMOJI_CANDIDATE_ENABLE_PREFERENCE.first, EMOJI_CANDIDATE_ENABLE_PREFERENCE.second,)
 
-    var emoticon_candidate_enable_preference: Boolean
-        get() = preferences.getBoolean(
-            EMOTICON_CANDIDATE_ENABLE_PREFERENCE.first,
-            EMOTICON_CANDIDATE_ENABLE_PREFERENCE.second,
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(EMOTICON_CANDIDATE_ENABLE_PREFERENCE.first, value)
-        }
+    var emoticon_candidate_enable_preference: Boolean by booleanPref(EMOTICON_CANDIDATE_ENABLE_PREFERENCE.first, EMOTICON_CANDIDATE_ENABLE_PREFERENCE.second,)
 
-    var candidate_order_override_enable_preference: Boolean?
-        get() = preferences.getBoolean(
-            CANDIDATE_ORDER_OVERRIDE_ENABLE.first,
-            CANDIDATE_ORDER_OVERRIDE_ENABLE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(CANDIDATE_ORDER_OVERRIDE_ENABLE.first, value ?: false)
-        }
+    var candidate_order_override_enable_preference: Boolean? by nullableBooleanPref(CANDIDATE_ORDER_OVERRIDE_ENABLE.first, CANDIDATE_ORDER_OVERRIDE_ENABLE.second, false)
 
     fun migrateLearningStrengthPreferenceIfNeeded(isFreshStore: Boolean = false) {
         val strengthKey = LEARN_DICTIONARY_STRENGTH_PREFERENCE.first
@@ -2615,39 +2197,13 @@ object AppPreference {
             ),
         )
 
-    var incognito_mode_detection_preference: Boolean
-        get() = preferences.getBoolean(
-            INCOGNITO_MODE_DETECTION_PREFERENCE.first,
-            INCOGNITO_MODE_DETECTION_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(INCOGNITO_MODE_DETECTION_PREFERENCE.first, value)
-        }
+    var incognito_mode_detection_preference: Boolean by booleanPref(INCOGNITO_MODE_DETECTION_PREFERENCE.first, INCOGNITO_MODE_DETECTION_PREFERENCE.second)
 
-    var show_learned_candidates_in_incognito_preference: Boolean
-        get() = preferences.getBoolean(
-            SHOW_LEARNED_CANDIDATES_IN_INCOGNITO_PREFERENCE.first,
-            SHOW_LEARNED_CANDIDATES_IN_INCOGNITO_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SHOW_LEARNED_CANDIDATES_IN_INCOGNITO_PREFERENCE.first, value)
-        }
+    var show_learned_candidates_in_incognito_preference: Boolean by booleanPref(SHOW_LEARNED_CANDIDATES_IN_INCOGNITO_PREFERENCE.first, SHOW_LEARNED_CANDIDATES_IN_INCOGNITO_PREFERENCE.second)
 
-    var user_dictionary_preference: Boolean?
-        get() = preferences.getBoolean(
-            USER_DICTIONARY_PREFERENCE.first, USER_DICTIONARY_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(USER_DICTIONARY_PREFERENCE.first, value ?: true)
-        }
+    var user_dictionary_preference: Boolean? by nullableBooleanPref(USER_DICTIONARY_PREFERENCE.first, USER_DICTIONARY_PREFERENCE.second, true)
 
-    var user_dictionary_prefix_match_number_preference: Int?
-        get() = preferences.getInt(
-            USER_DICTIONARY_PREFIX_PREFERENCE.first, USER_DICTIONARY_PREFIX_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(USER_DICTIONARY_PREFIX_PREFERENCE.first, value ?: 1)
-        }
+    var user_dictionary_prefix_match_number_preference: Int? by nullableIntPref(USER_DICTIONARY_PREFIX_PREFERENCE.first, USER_DICTIONARY_PREFIX_PREFERENCE.second, 1)
 
     var user_dictionary_prediction_candidate_limit_preference: Int
         get() = preferences.getInt(
@@ -2661,46 +2217,15 @@ object AppPreference {
             )
         }
 
-    var user_template_preference: Boolean?
-        get() = preferences.getBoolean(
-            USER_TEMPLATE_PREFERENCE.first, USER_TEMPLATE_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(USER_TEMPLATE_PREFERENCE.first, value ?: true)
-        }
+    var user_template_preference: Boolean? by nullableBooleanPref(USER_TEMPLATE_PREFERENCE.first, USER_TEMPLATE_PREFERENCE.second, true)
 
-    var text_macro_candidate_preference: Boolean
-        get() = preferences.getBoolean(
-            TEXT_MACRO_CANDIDATE_PREFERENCE.first,
-            TEXT_MACRO_CANDIDATE_PREFERENCE.second,
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(TEXT_MACRO_CANDIDATE_PREFERENCE.first, value)
-        }
+    var text_macro_candidate_preference: Boolean by booleanPref(TEXT_MACRO_CANDIDATE_PREFERENCE.first, TEXT_MACRO_CANDIDATE_PREFERENCE.second,)
 
-    var system_ngram_dictionary_enable_preference: Boolean
-        get() = preferences.getBoolean(
-            SYSTEM_NGRAM_DICTIONARY_ENABLE_PREFERENCE.first,
-            SYSTEM_NGRAM_DICTIONARY_ENABLE_PREFERENCE.second,
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SYSTEM_NGRAM_DICTIONARY_ENABLE_PREFERENCE.first, value)
-        }
+    var system_ngram_dictionary_enable_preference: Boolean by booleanPref(SYSTEM_NGRAM_DICTIONARY_ENABLE_PREFERENCE.first, SYSTEM_NGRAM_DICTIONARY_ENABLE_PREFERENCE.second,)
 
-    var custom_ngram_dictionary_enable_preference: Boolean
-        get() = preferences.getBoolean(
-            CUSTOM_NGRAM_DICTIONARY_ENABLE_PREFERENCE.first,
-            CUSTOM_NGRAM_DICTIONARY_ENABLE_PREFERENCE.second,
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(CUSTOM_NGRAM_DICTIONARY_ENABLE_PREFERENCE.first, value)
-        }
+    var custom_ngram_dictionary_enable_preference: Boolean by booleanPref(CUSTOM_NGRAM_DICTIONARY_ENABLE_PREFERENCE.first, CUSTOM_NGRAM_DICTIONARY_ENABLE_PREFERENCE.second,)
 
-    var preserve_dictionary_word_whitespace_preference: Boolean
-        get() = preferences.getBoolean(PRESERVE_DICTIONARY_WORD_WHITESPACE_KEY, false)
-        set(value) = preferences.edit {
-            it.putBoolean(PRESERVE_DICTIONARY_WORD_WHITESPACE_KEY, value)
-        }
+    var preserve_dictionary_word_whitespace_preference: Boolean by booleanPref(PRESERVE_DICTIONARY_WORD_WHITESPACE_KEY, false)
 
     val candidateIndicatorStyles: com.kazumaproject.markdownhelperkeyboard.ime_service.adapters.CandidateIndicatorStyles
         get() = com.kazumaproject.markdownhelperkeyboard.ime_service.adapters.CandidateIndicatorSettings.read(preferences)
@@ -2708,65 +2233,21 @@ object AppPreference {
     const val CANDIDATE_CHARACTER_INDICATORS_KEY = "candidate_character_type_indicators_preference"
     const val CANDIDATE_CHARACTER_TYPE_LABELS_KEY = "candidate_character_type_labels_preference"
 
-    var candidate_character_type_labels_preference: Boolean
-        get() = preferences.getBoolean(CANDIDATE_CHARACTER_TYPE_LABELS_KEY, true)
-        set(value) = preferences.edit {
-            it.putBoolean(CANDIDATE_CHARACTER_TYPE_LABELS_KEY, value)
-        }
+    var candidate_character_type_labels_preference: Boolean by booleanPref(CANDIDATE_CHARACTER_TYPE_LABELS_KEY, true)
 
-    var candidate_character_type_indicators_preference: Boolean
-        get() = preferences.getBoolean(CANDIDATE_CHARACTER_INDICATORS_KEY, false)
-        set(value) = preferences.edit {
-            it.putBoolean(CANDIDATE_CHARACTER_INDICATORS_KEY, value)
-        }
+    var candidate_character_type_indicators_preference: Boolean by booleanPref(CANDIDATE_CHARACTER_INDICATORS_KEY, false)
 
-    var show_dictionary_candidate_labels_preference: Boolean
-        get() = preferences.getBoolean(
-            SHOW_DICTIONARY_CANDIDATE_LABELS_PREFERENCE.first,
-            SHOW_DICTIONARY_CANDIDATE_LABELS_PREFERENCE.second,
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SHOW_DICTIONARY_CANDIDATE_LABELS_PREFERENCE.first, value)
-        }
+    var show_dictionary_candidate_labels_preference: Boolean by booleanPref(SHOW_DICTIONARY_CANDIDATE_LABELS_PREFERENCE.first, SHOW_DICTIONARY_CANDIDATE_LABELS_PREFERENCE.second,)
 
-    var suppress_hentaigana_candidates_preference: Boolean
-        get() = preferences.getBoolean(
-            SUPPRESS_HENTAIGANA_CANDIDATES_PREFERENCE.first,
-            SUPPRESS_HENTAIGANA_CANDIDATES_PREFERENCE.second,
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SUPPRESS_HENTAIGANA_CANDIDATES_PREFERENCE.first, value)
-        }
+    var suppress_hentaigana_candidates_preference: Boolean by booleanPref(SUPPRESS_HENTAIGANA_CANDIDATES_PREFERENCE.first, SUPPRESS_HENTAIGANA_CANDIDATES_PREFERENCE.second,)
 
-    var zero_query_suggestion_preference: Boolean
-        get() = preferences.getBoolean(
-            ZERO_QUERY_SUGGESTION_PREFERENCE.first,
-            ZERO_QUERY_SUGGESTION_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(ZERO_QUERY_SUGGESTION_PREFERENCE.first, value)
-        }
+    var zero_query_suggestion_preference: Boolean by booleanPref(ZERO_QUERY_SUGGESTION_PREFERENCE.first, ZERO_QUERY_SUGGESTION_PREFERENCE.second)
 
-    var zero_query_display_as_normal_candidate_preference: Boolean
-        get() = preferences.getBoolean(
-            ZERO_QUERY_DISPLAY_AS_NORMAL_CANDIDATE_PREFERENCE.first,
-            ZERO_QUERY_DISPLAY_AS_NORMAL_CANDIDATE_PREFERENCE.second,
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(ZERO_QUERY_DISPLAY_AS_NORMAL_CANDIDATE_PREFERENCE.first, value)
-        }
+    var zero_query_display_as_normal_candidate_preference: Boolean by booleanPref(ZERO_QUERY_DISPLAY_AS_NORMAL_CANDIDATE_PREFERENCE.first, ZERO_QUERY_DISPLAY_AS_NORMAL_CANDIDATE_PREFERENCE.second,)
 
-    var zero_query_toggle_visibility_preference: Boolean
-        get() = preferences.getBoolean(ZERO_QUERY_TOGGLE_VISIBILITY_KEY, true)
-        set(value) = preferences.edit { it.putBoolean(ZERO_QUERY_TOGGLE_VISIBILITY_KEY, value) }
+    var zero_query_toggle_visibility_preference: Boolean by booleanPref(ZERO_QUERY_TOGGLE_VISIBILITY_KEY, true)
 
-    var time_same_pronounce_typing_preference: Int?
-        get() = preferences.getInt(
-            TIME_SAME_PRONOUNCE_TYPING.first, TIME_SAME_PRONOUNCE_TYPING.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(TIME_SAME_PRONOUNCE_TYPING.first, value ?: 1000)
-        }
+    var time_same_pronounce_typing_preference: Int? by nullableIntPref(TIME_SAME_PRONOUNCE_TYPING.first, TIME_SAME_PRONOUNCE_TYPING.second, 1000)
 
     var cursor_long_press_repeat_delay_ms_preference: Int
         get() = preferences.getInt(
@@ -2777,210 +2258,57 @@ object AppPreference {
             it.putInt(CURSOR_LONG_PRESS_REPEAT_DELAY_MS.first, value.coerceIn(16, 250))
         }
 
-    var mozc_ut_person_names_preference: Boolean?
-        get() = preferences.getBoolean(MOZCUT_PERSON_NAME.first, MOZCUT_PERSON_NAME.second)
-        set(value) = preferences.edit {
-            it.putBoolean(MOZCUT_PERSON_NAME.first, value ?: false)
-        }
+    var mozc_ut_person_names_preference: Boolean? by nullableBooleanPref(MOZCUT_PERSON_NAME.first, MOZCUT_PERSON_NAME.second, false)
 
-    var mozc_ut_places_preference: Boolean?
-        get() = preferences.getBoolean(MOZCUT_PLACES.first, MOZCUT_PLACES.second)
-        set(value) = preferences.edit {
-            it.putBoolean(MOZCUT_PLACES.first, value ?: false)
-        }
+    var mozc_ut_places_preference: Boolean? by nullableBooleanPref(MOZCUT_PLACES.first, MOZCUT_PLACES.second, false)
 
-    var mozc_ut_wiki_preference: Boolean?
-        get() = preferences.getBoolean(MOZCUT_WIKI.first, MOZCUT_WIKI.second)
-        set(value) = preferences.edit {
-            it.putBoolean(MOZCUT_WIKI.first, value ?: false)
-        }
+    var mozc_ut_wiki_preference: Boolean? by nullableBooleanPref(MOZCUT_WIKI.first, MOZCUT_WIKI.second, false)
 
-    var mozc_ut_neologd_preference: Boolean?
-        get() = preferences.getBoolean(MOZCUT_NEOLOGD.first, MOZCUT_NEOLOGD.second)
-        set(value) = preferences.edit {
-            it.putBoolean(MOZCUT_NEOLOGD.first, value ?: false)
-        }
+    var mozc_ut_neologd_preference: Boolean? by nullableBooleanPref(MOZCUT_NEOLOGD.first, MOZCUT_NEOLOGD.second, false)
 
-    var mozc_ut_web_preference: Boolean?
-        get() = preferences.getBoolean(MOZCUT_WEB.first, MOZCUT_WEB.second)
-        set(value) = preferences.edit {
-            it.putBoolean(MOZCUT_WEB.first, value ?: false)
-        }
+    var mozc_ut_web_preference: Boolean? by nullableBooleanPref(MOZCUT_WEB.first, MOZCUT_WEB.second, false)
 
-    var keyboard_height: Int?
-        get() = preferences.getInt(
-            KEYBOARD_HEIGHT.first, KEYBOARD_HEIGHT.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(KEYBOARD_HEIGHT.first, value ?: 280)
-        }
+    var keyboard_height: Int? by nullableIntPref(KEYBOARD_HEIGHT.first, KEYBOARD_HEIGHT.second, 280)
 
-    var keyboard_width: Int?
-        get() = preferences.getInt(
-            KEYBOARD_WIDTH.first, KEYBOARD_WIDTH.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(KEYBOARD_WIDTH.first, value ?: 100)
-        }
+    var keyboard_width: Int? by nullableIntPref(KEYBOARD_WIDTH.first, KEYBOARD_WIDTH.second, 100)
 
-    var qwerty_keyboard_height: Int?
-        get() = preferences.getInt(
-            QWERTY_KEYBOARD_HEIGHT.first, QWERTY_KEYBOARD_HEIGHT.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(QWERTY_KEYBOARD_HEIGHT.first, value ?: 220)
-        }
+    var qwerty_keyboard_height: Int? by nullableIntPref(QWERTY_KEYBOARD_HEIGHT.first, QWERTY_KEYBOARD_HEIGHT.second, 220)
 
-    var qwerty_keyboard_width: Int?
-        get() = preferences.getInt(
-            QWERTY_KEYBOARD_WIDTH.first, QWERTY_KEYBOARD_WIDTH.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(QWERTY_KEYBOARD_WIDTH.first, value ?: 100)
-        }
+    var qwerty_keyboard_width: Int? by nullableIntPref(QWERTY_KEYBOARD_WIDTH.first, QWERTY_KEYBOARD_WIDTH.second, 100)
 
-    var qwerty_keyboard_vertical_margin_bottom: Int?
-        get() = preferences.getInt(
-            QWERTY_KEYBOARD_VERTICAL_MARGIN_BOTTOM.first,
-            QWERTY_KEYBOARD_VERTICAL_MARGIN_BOTTOM.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(QWERTY_KEYBOARD_VERTICAL_MARGIN_BOTTOM.first, value ?: 0)
-        }
+    var qwerty_keyboard_vertical_margin_bottom: Int? by nullableIntPref(QWERTY_KEYBOARD_VERTICAL_MARGIN_BOTTOM.first, QWERTY_KEYBOARD_VERTICAL_MARGIN_BOTTOM.second, 0)
 
-    var keyboard_position: Boolean?
-        get() = preferences.getBoolean(KEYBOARD_POSITION.first, KEYBOARD_POSITION.second)
-        set(value) = preferences.edit {
-            it.putBoolean(KEYBOARD_POSITION.first, value ?: true)
-        }
+    var keyboard_position: Boolean? by nullableBooleanPref(KEYBOARD_POSITION.first, KEYBOARD_POSITION.second, true)
 
-    var qwerty_keyboard_position: Boolean?
-        get() = preferences.getBoolean(
-            QWERTY_KEYBOARD_POSITION.first,
-            QWERTY_KEYBOARD_POSITION.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_KEYBOARD_POSITION.first, value ?: true)
-        }
+    var qwerty_keyboard_position: Boolean? by nullableBooleanPref(QWERTY_KEYBOARD_POSITION.first, QWERTY_KEYBOARD_POSITION.second, true)
 
-    var keyboard_vertical_margin_bottom: Int?
-        get() = preferences.getInt(
-            KEYBOARD_VERTICAL_MARGIN_BOTTOM.first, KEYBOARD_VERTICAL_MARGIN_BOTTOM.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(KEYBOARD_VERTICAL_MARGIN_BOTTOM.first, value ?: 0)
-        }
+    var keyboard_vertical_margin_bottom: Int? by nullableIntPref(KEYBOARD_VERTICAL_MARGIN_BOTTOM.first, KEYBOARD_VERTICAL_MARGIN_BOTTOM.second, 0)
 
-    var keyboard_height_landscape: Int?
-        get() = preferences.getInt(
-            KEYBOARD_HEIGHT_LANDSCAPE.first, KEYBOARD_HEIGHT_LANDSCAPE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(KEYBOARD_HEIGHT_LANDSCAPE.first, value ?: 220)
-        }
+    var keyboard_height_landscape: Int? by nullableIntPref(KEYBOARD_HEIGHT_LANDSCAPE.first, KEYBOARD_HEIGHT_LANDSCAPE.second, 220)
 
-    var keyboard_width_landscape: Int?
-        get() = preferences.getInt(
-            KEYBOARD_WIDTH_LANDSCAPE.first, KEYBOARD_WIDTH_LANDSCAPE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(KEYBOARD_WIDTH_LANDSCAPE.first, value ?: 100)
-        }
+    var keyboard_width_landscape: Int? by nullableIntPref(KEYBOARD_WIDTH_LANDSCAPE.first, KEYBOARD_WIDTH_LANDSCAPE.second, 100)
 
-    var keyboard_position_landscape: Boolean?
-        get() = preferences.getBoolean(
-            KEYBOARD_POSITION_LANDSCAPE.first, KEYBOARD_POSITION_LANDSCAPE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(KEYBOARD_POSITION_LANDSCAPE.first, value ?: true)
-        }
+    var keyboard_position_landscape: Boolean? by nullableBooleanPref(KEYBOARD_POSITION_LANDSCAPE.first, KEYBOARD_POSITION_LANDSCAPE.second, true)
 
-    var keyboard_vertical_margin_bottom_landscape: Int?
-        get() = preferences.getInt(
-            KEYBOARD_VERTICAL_MARGIN_BOTTOM_LANDSCAPE.first,
-            KEYBOARD_VERTICAL_MARGIN_BOTTOM_LANDSCAPE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(KEYBOARD_VERTICAL_MARGIN_BOTTOM_LANDSCAPE.first, value ?: 0)
-        }
+    var keyboard_vertical_margin_bottom_landscape: Int? by nullableIntPref(KEYBOARD_VERTICAL_MARGIN_BOTTOM_LANDSCAPE.first, KEYBOARD_VERTICAL_MARGIN_BOTTOM_LANDSCAPE.second, 0)
 
-    var qwerty_keyboard_height_landscape: Int?
-        get() = preferences.getInt(
-            QWERTY_KEYBOARD_HEIGHT_LANDSCAPE.first, QWERTY_KEYBOARD_HEIGHT_LANDSCAPE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(QWERTY_KEYBOARD_HEIGHT_LANDSCAPE.first, value ?: 220)
-        }
+    var qwerty_keyboard_height_landscape: Int? by nullableIntPref(QWERTY_KEYBOARD_HEIGHT_LANDSCAPE.first, QWERTY_KEYBOARD_HEIGHT_LANDSCAPE.second, 220)
 
-    var qwerty_keyboard_width_landscape: Int?
-        get() = preferences.getInt(
-            QWERTY_KEYBOARD_WIDTH_LANDSCAPE.first, QWERTY_KEYBOARD_WIDTH_LANDSCAPE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(QWERTY_KEYBOARD_WIDTH_LANDSCAPE.first, value ?: 100)
-        }
+    var qwerty_keyboard_width_landscape: Int? by nullableIntPref(QWERTY_KEYBOARD_WIDTH_LANDSCAPE.first, QWERTY_KEYBOARD_WIDTH_LANDSCAPE.second, 100)
 
-    var qwerty_keyboard_vertical_margin_bottom_landscape: Int?
-        get() = preferences.getInt(
-            QWERTY_KEYBOARD_VERTICAL_MARGIN_BOTTOM_LANDSCAPE.first,
-            QWERTY_KEYBOARD_VERTICAL_MARGIN_BOTTOM_LANDSCAPE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(QWERTY_KEYBOARD_VERTICAL_MARGIN_BOTTOM_LANDSCAPE.first, value ?: 0)
-        }
+    var qwerty_keyboard_vertical_margin_bottom_landscape: Int? by nullableIntPref(QWERTY_KEYBOARD_VERTICAL_MARGIN_BOTTOM_LANDSCAPE.first, QWERTY_KEYBOARD_VERTICAL_MARGIN_BOTTOM_LANDSCAPE.second, 0)
 
-    var qwerty_keyboard_position_landscape: Boolean?
-        get() = preferences.getBoolean(
-            QWERTY_KEYBOARD_POSITION_LANDSCAPE.first,
-            QWERTY_KEYBOARD_POSITION_LANDSCAPE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_KEYBOARD_POSITION_LANDSCAPE.first, value ?: true)
-        }
+    var qwerty_keyboard_position_landscape: Boolean? by nullableBooleanPref(QWERTY_KEYBOARD_POSITION_LANDSCAPE.first, QWERTY_KEYBOARD_POSITION_LANDSCAPE.second, true)
 
-    var candidate_view_height_dp_landscape: Int?
-        get() = preferences.getInt(
-            CANDIDATE_VIEW_HEIGHT_DP_LANDSCAPE.first, CANDIDATE_VIEW_HEIGHT_DP_LANDSCAPE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                CANDIDATE_VIEW_HEIGHT_DP_LANDSCAPE.first,
-                value ?: CANDIDATE_VIEW_HEIGHT_DP_LANDSCAPE.second
-            )
-        }
+    var candidate_view_height_dp_landscape: Int? by nullableIntPref(CANDIDATE_VIEW_HEIGHT_DP_LANDSCAPE.first, CANDIDATE_VIEW_HEIGHT_DP_LANDSCAPE.second)
 
-    var candidate_view_empty_height_dp_landscape: Int?
-        get() = preferences.getInt(
-            CANDIDATE_VIEW_EMPTY_HEIGHT_DP_LANDSCAPE.first,
-            CANDIDATE_VIEW_EMPTY_HEIGHT_DP_LANDSCAPE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                CANDIDATE_VIEW_EMPTY_HEIGHT_DP_LANDSCAPE.first,
-                value ?: CANDIDATE_VIEW_EMPTY_HEIGHT_DP_LANDSCAPE.second
-            )
-        }
+    var candidate_view_empty_height_dp_landscape: Int? by nullableIntPref(CANDIDATE_VIEW_EMPTY_HEIGHT_DP_LANDSCAPE.first, CANDIDATE_VIEW_EMPTY_HEIGHT_DP_LANDSCAPE.second)
 
-    var flick_input_only_preference: Boolean?
-        get() = preferences.getBoolean(FLICK_INPUT_ONLY.first, FLICK_INPUT_ONLY.second)
-        set(value) = preferences.edit {
-            it.putBoolean(FLICK_INPUT_ONLY.first, value ?: false)
-        }
+    var flick_input_only_preference: Boolean? by nullableBooleanPref(FLICK_INPUT_ONLY.first, FLICK_INPUT_ONLY.second, false)
 
-    var tenkey_two_touch_input_preference: Boolean
-        get() = preferences.getBoolean(TENKEY_TWO_TOUCH_INPUT.first, TENKEY_TWO_TOUCH_INPUT.second)
-        set(value) = preferences.edit {
-            it.putBoolean(TENKEY_TWO_TOUCH_INPUT.first, value)
-        }
+    var tenkey_two_touch_input_preference: Boolean by booleanPref(TENKEY_TWO_TOUCH_INPUT.first, TENKEY_TWO_TOUCH_INPUT.second)
 
-    var flick_editor_preview_preference: Boolean
-        get() = preferences.getBoolean(
-            FLICK_EDITOR_PREVIEW.first,
-            FLICK_EDITOR_PREVIEW.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(FLICK_EDITOR_PREVIEW.first, value)
-        }
+    var flick_editor_preview_preference: Boolean by booleanPref(FLICK_EDITOR_PREVIEW.first, FLICK_EDITOR_PREVIEW.second)
 
     var flick_editor_preview_delay_ms: Int
         get() = FlickPreviewDelaySettings.normalize(
@@ -2990,92 +2318,27 @@ object AppPreference {
             it.putInt(FlickPreviewDelaySettings.KEY, FlickPreviewDelaySettings.normalize(value))
         }
 
-    var undo_enable_preference: Boolean?
-        get() = preferences.getBoolean(UNDO_ENABLE.first, UNDO_ENABLE.second)
-        set(value) = preferences.edit {
-            it.putBoolean(UNDO_ENABLE.first, value ?: false)
-        }
+    var undo_enable_preference: Boolean? by nullableBooleanPref(UNDO_ENABLE.first, UNDO_ENABLE.second, false)
 
-    var omission_search_preference: Boolean?
-        get() = preferences.getBoolean(OMISSION_SEARCH.first, OMISSION_SEARCH.second)
-        set(value) = preferences.edit {
-            it.putBoolean(OMISSION_SEARCH.first, value ?: false)
-        }
+    var omission_search_preference: Boolean? by nullableBooleanPref(OMISSION_SEARCH.first, OMISSION_SEARCH.second, false)
 
-    var tenkey_space_flick_preference: Boolean
-        get() = preferences.getBoolean("tenkey_space_flick_preference", true)
-        set(value) = preferences.edit {
-            it.putBoolean("tenkey_space_flick_preference", value)
-        }
+    var tenkey_space_flick_preference: Boolean by booleanPref("tenkey_space_flick_preference", true)
 
-    var qwerty_english_space_flick_preference: Boolean
-        get() = preferences.getBoolean("qwerty_english_space_flick_preference", false)
-        set(value) = preferences.edit {
-            it.putBoolean("qwerty_english_space_flick_preference", value)
-        }
+    var qwerty_english_space_flick_preference: Boolean by booleanPref("qwerty_english_space_flick_preference", false)
 
-    var qwerty_romaji_space_flick_preference: Boolean
-        get() = preferences.getBoolean("qwerty_romaji_space_flick_preference", false)
-        set(value) = preferences.edit {
-            it.putBoolean("qwerty_romaji_space_flick_preference", value)
-        }
+    var qwerty_romaji_space_flick_preference: Boolean by booleanPref("qwerty_romaji_space_flick_preference", false)
 
-    var space_hankaku_preference: Boolean?
-        get() = preferences.getBoolean(SPACE_HANKAKU_ENABLE.first, SPACE_HANKAKU_ENABLE.second)
-        set(value) = preferences.edit {
-            it.putBoolean(SPACE_HANKAKU_ENABLE.first, value ?: false)
-        }
+    var space_hankaku_preference: Boolean? by nullableBooleanPref(SPACE_HANKAKU_ENABLE.first, SPACE_HANKAKU_ENABLE.second, false)
 
-    var always_halfwidth_space_preference: Boolean
-        get() = preferences.getBoolean(
-            ALWAYS_HALFWIDTH_SPACE_ENABLE.first,
-            ALWAYS_HALFWIDTH_SPACE_ENABLE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(ALWAYS_HALFWIDTH_SPACE_ENABLE.first, value)
-        }
+    var always_halfwidth_space_preference: Boolean by booleanPref(ALWAYS_HALFWIDTH_SPACE_ENABLE.first, ALWAYS_HALFWIDTH_SPACE_ENABLE.second)
 
-    var custom_direct_mode_space_hankaku_preference: Boolean?
-        get() = preferences.getBoolean(
-            CUSTOM_DIRECT_MODE_SPACE_HANKAKU_ENABLE.first,
-            CUSTOM_DIRECT_MODE_SPACE_HANKAKU_ENABLE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(
-                CUSTOM_DIRECT_MODE_SPACE_HANKAKU_ENABLE.first,
-                value ?: CUSTOM_DIRECT_MODE_SPACE_HANKAKU_ENABLE.second
-            )
-        }
+    var custom_direct_mode_space_hankaku_preference: Boolean? by nullableBooleanPref(CUSTOM_DIRECT_MODE_SPACE_HANKAKU_ENABLE.first, CUSTOM_DIRECT_MODE_SPACE_HANKAKU_ENABLE.second)
 
-    var live_conversion_preference: Boolean?
-        get() = preferences.getBoolean(LIVE_CONVERSION_ENABLE.first, LIVE_CONVERSION_ENABLE.second)
-        set(value) = preferences.edit {
-            it.putBoolean(LIVE_CONVERSION_ENABLE.first, value ?: false)
-        }
+    var live_conversion_preference: Boolean? by nullableBooleanPref(LIVE_CONVERSION_ENABLE.first, LIVE_CONVERSION_ENABLE.second, false)
 
-    var live_conversion_start_length_preference: Int?
-        get() = preferences.getInt(
-            LIVE_CONVERSION_START_LENGTH.first,
-            LIVE_CONVERSION_START_LENGTH.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                LIVE_CONVERSION_START_LENGTH.first,
-                value ?: LIVE_CONVERSION_START_LENGTH.second
-            )
-        }
+    var live_conversion_start_length_preference: Int? by nullableIntPref(LIVE_CONVERSION_START_LENGTH.first, LIVE_CONVERSION_START_LENGTH.second)
 
-    var live_conversion_candidate_yomi_preference: Boolean?
-        get() = preferences.getBoolean(
-            LIVE_CONVERSION_CANDIDATE_YOMI.first,
-            LIVE_CONVERSION_CANDIDATE_YOMI.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(
-                LIVE_CONVERSION_CANDIDATE_YOMI.first,
-                value ?: LIVE_CONVERSION_CANDIDATE_YOMI.second
-            )
-        }
+    var live_conversion_candidate_yomi_preference: Boolean? by nullableBooleanPref(LIVE_CONVERSION_CANDIDATE_YOMI.first, LIVE_CONVERSION_CANDIDATE_YOMI.second)
 
     var live_conversion_candidate_yomi_mode: String
         get() = preferences.getString(
@@ -3095,57 +2358,19 @@ object AppPreference {
                 value.coerceIn(MIN_LIVE_CONVERSION_CANDIDATE_YOMI_SIZE, MAX_LIVE_CONVERSION_CANDIDATE_YOMI_SIZE))
         }
 
-    var delete_key_high_light_preference: Boolean?
-        get() = preferences.getBoolean(DELETE_KEY_HIGH_LIGHT.first, DELETE_KEY_HIGH_LIGHT.second)
-        set(value) = preferences.edit {
-            it.putBoolean(DELETE_KEY_HIGH_LIGHT.first, value ?: false)
-        }
+    var delete_key_high_light_preference: Boolean? by nullableBooleanPref(DELETE_KEY_HIGH_LIGHT.first, DELETE_KEY_HIGH_LIGHT.second, false)
 
-    var custom_keyboard_suggestion_preference: Boolean?
-        get() = preferences.getBoolean(
-            CUSTOM_KEYBOARD_SUGGESTION_PREFERENCE.first,
-            CUSTOM_KEYBOARD_SUGGESTION_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(CUSTOM_KEYBOARD_SUGGESTION_PREFERENCE.first, value ?: true)
-        }
+    var custom_keyboard_suggestion_preference: Boolean? by nullableBooleanPref(CUSTOM_KEYBOARD_SUGGESTION_PREFERENCE.first, CUSTOM_KEYBOARD_SUGGESTION_PREFERENCE.second, true)
 
-    var custom_direct_input_replace_composing_preference: Boolean
-        get() = preferences.getBoolean(CUSTOM_DIRECT_INPUT_REPLACE_COMPOSING_KEY, false)
-        set(value) = preferences.edit {
-            it.putBoolean(CUSTOM_DIRECT_INPUT_REPLACE_COMPOSING_KEY, value)
-        }
+    var custom_direct_input_replace_composing_preference: Boolean by booleanPref(CUSTOM_DIRECT_INPUT_REPLACE_COMPOSING_KEY, false)
 
-    var custom_keyboard_show_key_preview: Boolean
-        get() = preferences.getBoolean("custom_keyboard_show_key_preview", true)
-        set(value) = preferences.edit { it.putBoolean("custom_keyboard_show_key_preview", value) }
+    var custom_keyboard_show_key_preview: Boolean by booleanPref("custom_keyboard_show_key_preview", true)
 
-    var custom_keyboard_input_in_empty_areas_preference: Boolean
-        get() = preferences.getBoolean(
-            CUSTOM_KEYBOARD_INPUT_IN_EMPTY_AREAS_PREFERENCE.first,
-            CUSTOM_KEYBOARD_INPUT_IN_EMPTY_AREAS_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(CUSTOM_KEYBOARD_INPUT_IN_EMPTY_AREAS_PREFERENCE.first, value)
-        }
+    var custom_keyboard_input_in_empty_areas_preference: Boolean by booleanPref(CUSTOM_KEYBOARD_INPUT_IN_EMPTY_AREAS_PREFERENCE.first, CUSTOM_KEYBOARD_INPUT_IN_EMPTY_AREAS_PREFERENCE.second)
 
-    var remember_last_custom_keyboard_preference: Boolean?
-        get() = preferences.getBoolean(
-            REMEMBER_LAST_CUSTOM_KEYBOARD_PREFERENCE.first,
-            REMEMBER_LAST_CUSTOM_KEYBOARD_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(REMEMBER_LAST_CUSTOM_KEYBOARD_PREFERENCE.first, value ?: false)
-        }
+    var remember_last_custom_keyboard_preference: Boolean? by nullableBooleanPref(REMEMBER_LAST_CUSTOM_KEYBOARD_PREFERENCE.first, REMEMBER_LAST_CUSTOM_KEYBOARD_PREFERENCE.second, false)
 
-    var remember_custom_keyboard_input_mode_preference: Boolean?
-        get() = preferences.getBoolean(
-            REMEMBER_CUSTOM_KEYBOARD_INPUT_MODE_PREFERENCE.first,
-            REMEMBER_CUSTOM_KEYBOARD_INPUT_MODE_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(REMEMBER_CUSTOM_KEYBOARD_INPUT_MODE_PREFERENCE.first, value ?: false)
-        }
+    var remember_custom_keyboard_input_mode_preference: Boolean? by nullableBooleanPref(REMEMBER_CUSTOM_KEYBOARD_INPUT_MODE_PREFERENCE.first, REMEMBER_CUSTOM_KEYBOARD_INPUT_MODE_PREFERENCE.second, false)
 
     var last_used_custom_keyboard_stable_id: String?
         get() = preferences.getString(
@@ -3182,13 +2407,7 @@ object AppPreference {
         }
     }
 
-    var sumire_input_selection_preference: String?
-        get() = preferences.getString(
-            SUMIRE_INPUT_SELECTION_PREFERENCE.first, SUMIRE_INPUT_SELECTION_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putString(SUMIRE_INPUT_SELECTION_PREFERENCE.first, value ?: "toggle-default")
-        }
+    var sumire_input_selection_preference: String? by nullableStringPref(SUMIRE_INPUT_SELECTION_PREFERENCE.first, SUMIRE_INPUT_SELECTION_PREFERENCE.second, "toggle-default")
 
     /** Remove retired settings on startup, including after restoring an old preferences backup. */
     private fun removeRetiredFlickPreferences() {
@@ -3209,54 +2428,17 @@ object AppPreference {
             it.putString(NEW_SUMIRE_STYLE_KEY, value)
         }
 
-    var sumire_input_method: String
-        get() = preferences.getString(NEW_SUMIRE_METHOD_KEY, "toggle") ?: "toggle"
-        set(value) = preferences.edit {
-            it.putString(NEW_SUMIRE_METHOD_KEY, value)
-        }
+    var sumire_input_method: String by stringPref(NEW_SUMIRE_METHOD_KEY, "toggle")
 
-    var is_floating_mode: Boolean?
-        get() = preferences.getBoolean(
-            KEYBOARD_FLOATING_PREFERENCE.first, KEYBOARD_FLOATING_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(KEYBOARD_FLOATING_PREFERENCE.first, value ?: false)
-        }
+    var is_floating_mode: Boolean? by nullableBooleanPref(KEYBOARD_FLOATING_PREFERENCE.first, KEYBOARD_FLOATING_PREFERENCE.second, false)
 
-    var keyboard_floating_position_x: Int
-        get() = preferences.getInt(
-            KEYBOARD_FLOATING_POSITION_X.first, KEYBOARD_FLOATING_POSITION_X.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(KEYBOARD_FLOATING_POSITION_X.first, value)
-        }
+    var keyboard_floating_position_x: Int by intPref(KEYBOARD_FLOATING_POSITION_X.first, KEYBOARD_FLOATING_POSITION_X.second)
 
-    var keyboard_floating_position_y: Int
-        get() = preferences.getInt(
-            KEYBOARD_FLOATING_POSITION_Y.first, KEYBOARD_FLOATING_POSITION_Y.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(KEYBOARD_FLOATING_POSITION_Y.first, value)
-        }
+    var keyboard_floating_position_y: Int by intPref(KEYBOARD_FLOATING_POSITION_Y.first, KEYBOARD_FLOATING_POSITION_Y.second)
 
-    var candidate_view_height_dp: Int?
-        get() = preferences.getInt(
-            CANDIDATE_VIEW_HEIGHT_DP.first, CANDIDATE_VIEW_HEIGHT_DP.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(CANDIDATE_VIEW_HEIGHT_DP.first, value ?: CANDIDATE_VIEW_HEIGHT_DP.second)
-        }
+    var candidate_view_height_dp: Int? by nullableIntPref(CANDIDATE_VIEW_HEIGHT_DP.first, CANDIDATE_VIEW_HEIGHT_DP.second)
 
-    var candidate_view_empty_height_dp: Int?
-        get() = preferences.getInt(
-            CANDIDATE_VIEW_EMPTY_HEIGHT_DP.first, CANDIDATE_VIEW_EMPTY_HEIGHT_DP.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                CANDIDATE_VIEW_EMPTY_HEIGHT_DP.first,
-                value ?: CANDIDATE_VIEW_EMPTY_HEIGHT_DP.second
-            )
-        }
+    var candidate_view_empty_height_dp: Int? by nullableIntPref(CANDIDATE_VIEW_EMPTY_HEIGHT_DP.first, CANDIDATE_VIEW_EMPTY_HEIGHT_DP.second)
 
     var candidate_column_preference: String
         get() = preferences.getString(
@@ -3561,43 +2743,15 @@ object AppPreference {
         }
     }
 
-    var candidate_tab_preference: Boolean
-        get() = preferences.getBoolean(
-            CANDIDATE_TAB_PREFERENCE.first, CANDIDATE_TAB_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(CANDIDATE_TAB_PREFERENCE.first, value)
-        }
+    var candidate_tab_preference: Boolean by booleanPref(CANDIDATE_TAB_PREFERENCE.first, CANDIDATE_TAB_PREFERENCE.second)
 
-    var shortcut_toolbar_visibility_preference: Boolean
-        get() = preferences.getBoolean(
-            SHORTCUT_TOOLBAR_VISIBILITY_PREFERENCE.first,
-            SHORTCUT_TOOLBAR_VISIBILITY_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SHORTCUT_TOOLBAR_VISIBILITY_PREFERENCE.first, value)
-        }
+    var shortcut_toolbar_visibility_preference: Boolean by booleanPref(SHORTCUT_TOOLBAR_VISIBILITY_PREFERENCE.first, SHORTCUT_TOOLBAR_VISIBILITY_PREFERENCE.second)
 
-    var shortcut_toolbar_integrated_in_suggestion_preference: Boolean
-        get() = preferences.getBoolean(
-            SHORTCUT_TOOLBAR_INTEGRATED_IN_SUGGESTION_PREFERENCE.first,
-            SHORTCUT_TOOLBAR_INTEGRATED_IN_SUGGESTION_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SHORTCUT_TOOLBAR_INTEGRATED_IN_SUGGESTION_PREFERENCE.first, value)
-        }
+    var shortcut_toolbar_integrated_in_suggestion_preference: Boolean by booleanPref(SHORTCUT_TOOLBAR_INTEGRATED_IN_SUGGESTION_PREFERENCE.first, SHORTCUT_TOOLBAR_INTEGRATED_IN_SUGGESTION_PREFERENCE.second)
 
-    var stabilize_candidate_strip_height_preference: Boolean
-        get() = preferences.getBoolean(STABILIZE_CANDIDATE_STRIP_HEIGHT_KEY, false)
-        set(value) = preferences.edit {
-            it.putBoolean(STABILIZE_CANDIDATE_STRIP_HEIGHT_KEY, value)
-        }
+    var stabilize_candidate_strip_height_preference: Boolean by booleanPref(STABILIZE_CANDIDATE_STRIP_HEIGHT_KEY, false)
 
-    var candidate_fullscreen_button_visibility_preference: Boolean
-        get() = preferences.getBoolean(CANDIDATE_FULLSCREEN_BUTTON_VISIBILITY_KEY, true)
-        set(value) = preferences.edit {
-            it.putBoolean(CANDIDATE_FULLSCREEN_BUTTON_VISIBILITY_KEY, value)
-        }
+    var candidate_fullscreen_button_visibility_preference: Boolean by booleanPref(CANDIDATE_FULLSCREEN_BUTTON_VISIBILITY_KEY, true)
 
     var shortcut_toolbar_height_dp_preference: Int
         get() = preferences.getInt(
@@ -3635,13 +2789,7 @@ object AppPreference {
             )
         }
 
-    var seedColor: Int
-        get() = preferences.getInt(
-            APP_THEME_SEED_COLOR.first, APP_THEME_SEED_COLOR.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(APP_THEME_SEED_COLOR.first, value)
-        }
+    var seedColor: Int by intPref(APP_THEME_SEED_COLOR.first, APP_THEME_SEED_COLOR.second)
 
     var keyboardSkin: KeyboardSkinId
         get() = KeyboardSkinId.fromPreference(
@@ -3761,41 +2909,13 @@ object AppPreference {
         return readIntPreference(CUSTOM_THEME_SHORTCUT_ICON_COLOR.first, defaultColor)
     }
 
-    var delete_key_left_flick_preference: Boolean
-        get() = preferences.getBoolean(
-            DELETE_KEY_LEFT_FLICK_PREFERENCE.first,
-            DELETE_KEY_LEFT_FLICK_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(DELETE_KEY_LEFT_FLICK_PREFERENCE.first, value)
-        }
+    var delete_key_left_flick_preference: Boolean by booleanPref(DELETE_KEY_LEFT_FLICK_PREFERENCE.first, DELETE_KEY_LEFT_FLICK_PREFERENCE.second)
 
-    var delete_key_swipe_word_preference: Boolean
-        get() = preferences.getBoolean(
-            DELETE_KEY_SWIPE_WORD_PREFERENCE.first,
-            DELETE_KEY_SWIPE_WORD_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(DELETE_KEY_SWIPE_WORD_PREFERENCE.first, value)
-        }
+    var delete_key_swipe_word_preference: Boolean by booleanPref(DELETE_KEY_SWIPE_WORD_PREFERENCE.first, DELETE_KEY_SWIPE_WORD_PREFERENCE.second)
 
-    var delete_key_up_flick_preference: Boolean
-        get() = preferences.getBoolean(
-            DELETE_KEY_UP_FLICK_PREFERENCE.first,
-            DELETE_KEY_UP_FLICK_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(DELETE_KEY_UP_FLICK_PREFERENCE.first, value)
-        }
+    var delete_key_up_flick_preference: Boolean by booleanPref(DELETE_KEY_UP_FLICK_PREFERENCE.first, DELETE_KEY_UP_FLICK_PREFERENCE.second)
 
-    var delete_key_down_flick_preference: Boolean
-        get() = preferences.getBoolean(
-            DELETE_KEY_DOWN_FLICK_PREFERENCE.first,
-            DELETE_KEY_DOWN_FLICK_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(DELETE_KEY_DOWN_FLICK_PREFERENCE.first, value)
-        }
+    var delete_key_down_flick_preference: Boolean by booleanPref(DELETE_KEY_DOWN_FLICK_PREFERENCE.first, DELETE_KEY_DOWN_FLICK_PREFERENCE.second)
 
     var cursor_move_after_commit_target_pairs_preference: List<String>
         get() {
@@ -3825,41 +2945,13 @@ object AppPreference {
     fun defaultCursorMoveAfterCommitTargetPairs(): List<String> =
         DEFAULT_CURSOR_MOVE_AFTER_COMMIT_TARGET_PAIRS
 
-    var key_letter_size: Float?
-        get() = preferences.getFloat(KEY_LETTER_SIZE.first, KEY_LETTER_SIZE.second)
-        set(value) = preferences.edit {
-            it.putFloat(KEY_LETTER_SIZE.first, value ?: KEY_LETTER_SIZE.second)
-        }
+    var key_letter_size: Float? by nullableFloatPref(KEY_LETTER_SIZE.first, KEY_LETTER_SIZE.second)
 
-    var candidate_letter_size: Float?
-        get() = preferences.getFloat(CANDIDATE_LETTER_SIZE.first, CANDIDATE_LETTER_SIZE.second)
-        set(value) = preferences.edit {
-            it.putFloat(CANDIDATE_LETTER_SIZE.first, value ?: CANDIDATE_LETTER_SIZE.second)
-        }
+    var candidate_letter_size: Float? by nullableFloatPref(CANDIDATE_LETTER_SIZE.first, CANDIDATE_LETTER_SIZE.second)
 
-    var tenkey_key_width_scale_percent: Int?
-        get() = preferences.getInt(
-            TENKEY_KEY_WIDTH_SCALE_PERCENT.first,
-            TENKEY_KEY_WIDTH_SCALE_PERCENT.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                TENKEY_KEY_WIDTH_SCALE_PERCENT.first,
-                value ?: TENKEY_KEY_WIDTH_SCALE_PERCENT.second
-            )
-        }
+    var tenkey_key_width_scale_percent: Int? by nullableIntPref(TENKEY_KEY_WIDTH_SCALE_PERCENT.first, TENKEY_KEY_WIDTH_SCALE_PERCENT.second)
 
-    var tenkey_key_height_scale_percent: Int?
-        get() = preferences.getInt(
-            TENKEY_KEY_HEIGHT_SCALE_PERCENT.first,
-            TENKEY_KEY_HEIGHT_SCALE_PERCENT.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                TENKEY_KEY_HEIGHT_SCALE_PERCENT.first,
-                value ?: TENKEY_KEY_HEIGHT_SCALE_PERCENT.second
-            )
-        }
+    var tenkey_key_height_scale_percent: Int? by nullableIntPref(TENKEY_KEY_HEIGHT_SCALE_PERCENT.first, TENKEY_KEY_HEIGHT_SCALE_PERCENT.second)
 
     var tenkey_special_key_label_scale_percent: Int
         get() = preferences.getInt(
@@ -3980,41 +3072,11 @@ object AppPreference {
         get() = preferences.getFloat("gojuon_special_text_size_sp", 18f).takeIf { it.isFinite() }?.coerceIn(8f, 32f) ?: 18f
         set(value) = preferences.edit { it.putFloat("gojuon_special_text_size_sp", value.takeIf { it.isFinite() }?.coerceIn(8f, 32f) ?: 18f) }
 
-    var flick_key_width_scale_percent: Int?
-        get() = preferences.getInt(
-            FLICK_KEY_WIDTH_SCALE_PERCENT.first,
-            FLICK_KEY_WIDTH_SCALE_PERCENT.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                FLICK_KEY_WIDTH_SCALE_PERCENT.first,
-                value ?: FLICK_KEY_WIDTH_SCALE_PERCENT.second
-            )
-        }
+    var flick_key_width_scale_percent: Int? by nullableIntPref(FLICK_KEY_WIDTH_SCALE_PERCENT.first, FLICK_KEY_WIDTH_SCALE_PERCENT.second)
 
-    var flick_key_height_scale_percent: Int?
-        get() = preferences.getInt(
-            FLICK_KEY_HEIGHT_SCALE_PERCENT.first,
-            FLICK_KEY_HEIGHT_SCALE_PERCENT.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                FLICK_KEY_HEIGHT_SCALE_PERCENT.first,
-                value ?: FLICK_KEY_HEIGHT_SCALE_PERCENT.second
-            )
-        }
+    var flick_key_height_scale_percent: Int? by nullableIntPref(FLICK_KEY_HEIGHT_SCALE_PERCENT.first, FLICK_KEY_HEIGHT_SCALE_PERCENT.second)
 
-    var flick_key_icon_scale_percent: Int?
-        get() = preferences.getInt(
-            FLICK_KEY_ICON_SCALE_PERCENT.first,
-            FLICK_KEY_ICON_SCALE_PERCENT.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                FLICK_KEY_ICON_SCALE_PERCENT.first,
-                value ?: FLICK_KEY_ICON_SCALE_PERCENT.second
-            )
-        }
+    var flick_key_icon_scale_percent: Int? by nullableIntPref(FLICK_KEY_ICON_SCALE_PERCENT.first, FLICK_KEY_ICON_SCALE_PERCENT.second)
 
     /** Null means inherit the existing shared setting; opening a screen must not create overrides. */
     fun modeKeySize(surface: String, mode: KeyboardInputMode, guide: Boolean): Float? {
@@ -4079,197 +3141,40 @@ object AppPreference {
         return "${surface}_${mode.name.lowercase(java.util.Locale.ROOT)}_${if (guide) "guide" else "key"}_text_size_sp"
     }
 
-    var flick_key_text_size_sp: Float?
-        get() = preferences.getFloat(
-            FLICK_KEY_TEXT_SIZE_SP.first,
-            FLICK_KEY_TEXT_SIZE_SP.second
-        )
-        set(value) = preferences.edit {
-            it.putFloat(
-                FLICK_KEY_TEXT_SIZE_SP.first,
-                value ?: FLICK_KEY_TEXT_SIZE_SP.second
-            )
-        }
+    var flick_key_text_size_sp: Float? by nullableFloatPref(FLICK_KEY_TEXT_SIZE_SP.first, FLICK_KEY_TEXT_SIZE_SP.second)
 
-    var flick_special_key_text_size_sp: Float?
-        get() = preferences.getFloat(
-            FLICK_SPECIAL_KEY_TEXT_SIZE_SP.first,
-            FLICK_SPECIAL_KEY_TEXT_SIZE_SP.second
-        )
-        set(value) = preferences.edit {
-            it.putFloat(
-                FLICK_SPECIAL_KEY_TEXT_SIZE_SP.first,
-                value ?: FLICK_SPECIAL_KEY_TEXT_SIZE_SP.second
-            )
-        }
+    var flick_special_key_text_size_sp: Float? by nullableFloatPref(FLICK_SPECIAL_KEY_TEXT_SIZE_SP.first, FLICK_SPECIAL_KEY_TEXT_SIZE_SP.second)
 
-    var tenkey_popup_size_scale_percent: Int?
-        get() = preferences.getInt(
-            TENKEY_POPUP_SIZE_SCALE_PERCENT.first,
-            TENKEY_POPUP_SIZE_SCALE_PERCENT.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                TENKEY_POPUP_SIZE_SCALE_PERCENT.first,
-                value ?: TENKEY_POPUP_SIZE_SCALE_PERCENT.second
-            )
-        }
+    var tenkey_popup_size_scale_percent: Int? by nullableIntPref(TENKEY_POPUP_SIZE_SCALE_PERCENT.first, TENKEY_POPUP_SIZE_SCALE_PERCENT.second)
 
-    var tenkey_popup_text_size_sp: Float?
-        get() = preferences.getFloat(
-            TENKEY_POPUP_TEXT_SIZE_SP.first,
-            TENKEY_POPUP_TEXT_SIZE_SP.second
-        )
-        set(value) = preferences.edit {
-            it.putFloat(TENKEY_POPUP_TEXT_SIZE_SP.first, value ?: TENKEY_POPUP_TEXT_SIZE_SP.second)
-        }
+    var tenkey_popup_text_size_sp: Float? by nullableFloatPref(TENKEY_POPUP_TEXT_SIZE_SP.first, TENKEY_POPUP_TEXT_SIZE_SP.second)
 
     val custom_qwerty_popup_preferences: CustomQwertyPopupPreferences
         get() = CustomQwertyPopupPreferences(preferences)
 
-    var qwerty_key_preview_popup_size_scale_percent: Int?
-        get() = preferences.getInt(
-            QWERTY_KEY_PREVIEW_POPUP_SIZE_SCALE_PERCENT.first,
-            QWERTY_KEY_PREVIEW_POPUP_SIZE_SCALE_PERCENT.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                QWERTY_KEY_PREVIEW_POPUP_SIZE_SCALE_PERCENT.first,
-                value ?: QWERTY_KEY_PREVIEW_POPUP_SIZE_SCALE_PERCENT.second
-            )
-        }
+    var qwerty_key_preview_popup_size_scale_percent: Int? by nullableIntPref(QWERTY_KEY_PREVIEW_POPUP_SIZE_SCALE_PERCENT.first, QWERTY_KEY_PREVIEW_POPUP_SIZE_SCALE_PERCENT.second)
 
-    var qwerty_key_preview_popup_text_size_sp: Float?
-        get() = preferences.getFloat(
-            QWERTY_KEY_PREVIEW_POPUP_TEXT_SIZE_SP.first,
-            QWERTY_KEY_PREVIEW_POPUP_TEXT_SIZE_SP.second
-        )
-        set(value) = preferences.edit {
-            it.putFloat(
-                QWERTY_KEY_PREVIEW_POPUP_TEXT_SIZE_SP.first,
-                value ?: QWERTY_KEY_PREVIEW_POPUP_TEXT_SIZE_SP.second
-            )
-        }
+    var qwerty_key_preview_popup_text_size_sp: Float? by nullableFloatPref(QWERTY_KEY_PREVIEW_POPUP_TEXT_SIZE_SP.first, QWERTY_KEY_PREVIEW_POPUP_TEXT_SIZE_SP.second)
 
-    var qwerty_variation_popup_size_scale_percent: Int?
-        get() = preferences.getInt(
-            QWERTY_VARIATION_POPUP_SIZE_SCALE_PERCENT.first,
-            QWERTY_VARIATION_POPUP_SIZE_SCALE_PERCENT.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                QWERTY_VARIATION_POPUP_SIZE_SCALE_PERCENT.first,
-                value ?: QWERTY_VARIATION_POPUP_SIZE_SCALE_PERCENT.second
-            )
-        }
+    var qwerty_variation_popup_size_scale_percent: Int? by nullableIntPref(QWERTY_VARIATION_POPUP_SIZE_SCALE_PERCENT.first, QWERTY_VARIATION_POPUP_SIZE_SCALE_PERCENT.second)
 
-    var qwerty_variation_popup_text_size_sp: Float?
-        get() = preferences.getFloat(
-            QWERTY_VARIATION_POPUP_TEXT_SIZE_SP.first,
-            QWERTY_VARIATION_POPUP_TEXT_SIZE_SP.second
-        )
-        set(value) = preferences.edit {
-            it.putFloat(
-                QWERTY_VARIATION_POPUP_TEXT_SIZE_SP.first,
-                value ?: QWERTY_VARIATION_POPUP_TEXT_SIZE_SP.second
-            )
-        }
+    var qwerty_variation_popup_text_size_sp: Float? by nullableFloatPref(QWERTY_VARIATION_POPUP_TEXT_SIZE_SP.first, QWERTY_VARIATION_POPUP_TEXT_SIZE_SP.second)
 
-    var flick_directional_popup_size_scale_percent: Int?
-        get() = preferences.getInt(
-            FLICK_DIRECTIONAL_POPUP_SIZE_SCALE_PERCENT.first,
-            FLICK_DIRECTIONAL_POPUP_SIZE_SCALE_PERCENT.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                FLICK_DIRECTIONAL_POPUP_SIZE_SCALE_PERCENT.first,
-                value ?: FLICK_DIRECTIONAL_POPUP_SIZE_SCALE_PERCENT.second
-            )
-        }
+    var flick_directional_popup_size_scale_percent: Int? by nullableIntPref(FLICK_DIRECTIONAL_POPUP_SIZE_SCALE_PERCENT.first, FLICK_DIRECTIONAL_POPUP_SIZE_SCALE_PERCENT.second)
 
-    var flick_directional_popup_text_size_sp: Float?
-        get() = preferences.getFloat(
-            FLICK_DIRECTIONAL_POPUP_TEXT_SIZE_SP.first,
-            FLICK_DIRECTIONAL_POPUP_TEXT_SIZE_SP.second
-        )
-        set(value) = preferences.edit {
-            it.putFloat(
-                FLICK_DIRECTIONAL_POPUP_TEXT_SIZE_SP.first,
-                value ?: FLICK_DIRECTIONAL_POPUP_TEXT_SIZE_SP.second
-            )
-        }
+    var flick_directional_popup_text_size_sp: Float? by nullableFloatPref(FLICK_DIRECTIONAL_POPUP_TEXT_SIZE_SP.first, FLICK_DIRECTIONAL_POPUP_TEXT_SIZE_SP.second)
 
-    var flick_cross_popup_size_scale_percent: Int?
-        get() = preferences.getInt(
-            FLICK_CROSS_POPUP_SIZE_SCALE_PERCENT.first,
-            FLICK_CROSS_POPUP_SIZE_SCALE_PERCENT.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                FLICK_CROSS_POPUP_SIZE_SCALE_PERCENT.first,
-                value ?: FLICK_CROSS_POPUP_SIZE_SCALE_PERCENT.second
-            )
-        }
+    var flick_cross_popup_size_scale_percent: Int? by nullableIntPref(FLICK_CROSS_POPUP_SIZE_SCALE_PERCENT.first, FLICK_CROSS_POPUP_SIZE_SCALE_PERCENT.second)
 
-    var flick_cross_popup_text_size_sp: Float?
-        get() = preferences.getFloat(
-            FLICK_CROSS_POPUP_TEXT_SIZE_SP.first,
-            FLICK_CROSS_POPUP_TEXT_SIZE_SP.second
-        )
-        set(value) = preferences.edit {
-            it.putFloat(
-                FLICK_CROSS_POPUP_TEXT_SIZE_SP.first,
-                value ?: FLICK_CROSS_POPUP_TEXT_SIZE_SP.second
-            )
-        }
+    var flick_cross_popup_text_size_sp: Float? by nullableFloatPref(FLICK_CROSS_POPUP_TEXT_SIZE_SP.first, FLICK_CROSS_POPUP_TEXT_SIZE_SP.second)
 
-    var flick_standard_popup_size_scale_percent: Int?
-        get() = preferences.getInt(
-            FLICK_STANDARD_POPUP_SIZE_SCALE_PERCENT.first,
-            FLICK_STANDARD_POPUP_SIZE_SCALE_PERCENT.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                FLICK_STANDARD_POPUP_SIZE_SCALE_PERCENT.first,
-                value ?: FLICK_STANDARD_POPUP_SIZE_SCALE_PERCENT.second
-            )
-        }
+    var flick_standard_popup_size_scale_percent: Int? by nullableIntPref(FLICK_STANDARD_POPUP_SIZE_SCALE_PERCENT.first, FLICK_STANDARD_POPUP_SIZE_SCALE_PERCENT.second)
 
-    var flick_standard_popup_text_size_sp: Float?
-        get() = preferences.getFloat(
-            FLICK_STANDARD_POPUP_TEXT_SIZE_SP.first,
-            FLICK_STANDARD_POPUP_TEXT_SIZE_SP.second
-        )
-        set(value) = preferences.edit {
-            it.putFloat(
-                FLICK_STANDARD_POPUP_TEXT_SIZE_SP.first,
-                value ?: FLICK_STANDARD_POPUP_TEXT_SIZE_SP.second
-            )
-        }
+    var flick_standard_popup_text_size_sp: Float? by nullableFloatPref(FLICK_STANDARD_POPUP_TEXT_SIZE_SP.first, FLICK_STANDARD_POPUP_TEXT_SIZE_SP.second)
 
-    var flick_tfbi_popup_size_scale_percent: Int?
-        get() = preferences.getInt(
-            FLICK_TFBI_POPUP_SIZE_SCALE_PERCENT.first,
-            FLICK_TFBI_POPUP_SIZE_SCALE_PERCENT.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                FLICK_TFBI_POPUP_SIZE_SCALE_PERCENT.first,
-                value ?: FLICK_TFBI_POPUP_SIZE_SCALE_PERCENT.second
-            )
-        }
+    var flick_tfbi_popup_size_scale_percent: Int? by nullableIntPref(FLICK_TFBI_POPUP_SIZE_SCALE_PERCENT.first, FLICK_TFBI_POPUP_SIZE_SCALE_PERCENT.second)
 
-    var flick_tfbi_popup_text_size_sp: Float?
-        get() = preferences.getFloat(
-            FLICK_TFBI_POPUP_TEXT_SIZE_SP.first,
-            FLICK_TFBI_POPUP_TEXT_SIZE_SP.second
-        )
-        set(value) = preferences.edit {
-            it.putFloat(
-                FLICK_TFBI_POPUP_TEXT_SIZE_SP.first,
-                value ?: FLICK_TFBI_POPUP_TEXT_SIZE_SP.second
-            )
-        }
+    var flick_tfbi_popup_text_size_sp: Float? by nullableFloatPref(FLICK_TFBI_POPUP_TEXT_SIZE_SP.first, FLICK_TFBI_POPUP_TEXT_SIZE_SP.second)
 
     var flick_tfbi_popup_presentation: TfbiPopupPresentationMode
         get() = TfbiPopupPresentationMode.fromPreference(
@@ -4299,23 +3204,9 @@ object AppPreference {
             it.putBoolean(CLIP_BOARD_PREVIEW_PREFERENCE.first, false)
         }
 
-    var clipboard_preview_tap_delete_preference: Boolean
-        get() = preferences.getBoolean(
-            CLIP_BOARD_PREVIEW_TAP_DELETE_PREFERENCE.first,
-            CLIP_BOARD_PREVIEW_TAP_DELETE_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(CLIP_BOARD_PREVIEW_TAP_DELETE_PREFERENCE.first, value)
-        }
+    var clipboard_preview_tap_delete_preference: Boolean by booleanPref(CLIP_BOARD_PREVIEW_TAP_DELETE_PREFERENCE.first, CLIP_BOARD_PREVIEW_TAP_DELETE_PREFERENCE.second)
 
-    var clipboard_delete_unpinned_after_hours_preference: Boolean
-        get() = preferences.getBoolean(
-            CLIPBOARD_DELETE_UNPINNED_AFTER_HOURS_PREFERENCE.first,
-            CLIPBOARD_DELETE_UNPINNED_AFTER_HOURS_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(CLIPBOARD_DELETE_UNPINNED_AFTER_HOURS_PREFERENCE.first, value)
-        }
+    var clipboard_delete_unpinned_after_hours_preference: Boolean by booleanPref(CLIPBOARD_DELETE_UNPINNED_AFTER_HOURS_PREFERENCE.first, CLIPBOARD_DELETE_UNPINNED_AFTER_HOURS_PREFERENCE.second)
 
     var clipboard_unpinned_retention_hours_preference: Int
         get() = preferences.getInt(
@@ -4326,14 +3217,7 @@ object AppPreference {
             it.putInt(CLIPBOARD_UNPINNED_RETENTION_HOURS_PREFERENCE.first, value.coerceIn(1, 72))
         }
 
-    var keyboard_corner_round_preference: Boolean
-        get() = preferences.getBoolean(
-            ROUND_KEYBOARD_CORNER_PREFERENCE.first,
-            ROUND_KEYBOARD_CORNER_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(ROUND_KEYBOARD_CORNER_PREFERENCE.first, value)
-        }
+    var keyboard_corner_round_preference: Boolean by booleanPref(ROUND_KEYBOARD_CORNER_PREFERENCE.first, ROUND_KEYBOARD_CORNER_PREFERENCE.second)
 
     var keyboard_corner_radius_dp_preference: Int
         get() = preferences.getInt(
@@ -4347,101 +3231,27 @@ object AppPreference {
             )
         }
 
-    var keyboard_corner_top_left_preference: Boolean
-        get() = preferences.getBoolean(
-            KEYBOARD_CORNER_TOP_LEFT_PREFERENCE.first,
-            KEYBOARD_CORNER_TOP_LEFT_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(KEYBOARD_CORNER_TOP_LEFT_PREFERENCE.first, value)
-        }
+    var keyboard_corner_top_left_preference: Boolean by booleanPref(KEYBOARD_CORNER_TOP_LEFT_PREFERENCE.first, KEYBOARD_CORNER_TOP_LEFT_PREFERENCE.second)
 
-    var keyboard_corner_top_right_preference: Boolean
-        get() = preferences.getBoolean(
-            KEYBOARD_CORNER_TOP_RIGHT_PREFERENCE.first,
-            KEYBOARD_CORNER_TOP_RIGHT_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(KEYBOARD_CORNER_TOP_RIGHT_PREFERENCE.first, value)
-        }
+    var keyboard_corner_top_right_preference: Boolean by booleanPref(KEYBOARD_CORNER_TOP_RIGHT_PREFERENCE.first, KEYBOARD_CORNER_TOP_RIGHT_PREFERENCE.second)
 
-    var keyboard_corner_bottom_left_preference: Boolean
-        get() = preferences.getBoolean(
-            KEYBOARD_CORNER_BOTTOM_LEFT_PREFERENCE.first,
-            KEYBOARD_CORNER_BOTTOM_LEFT_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(KEYBOARD_CORNER_BOTTOM_LEFT_PREFERENCE.first, value)
-        }
+    var keyboard_corner_bottom_left_preference: Boolean by booleanPref(KEYBOARD_CORNER_BOTTOM_LEFT_PREFERENCE.first, KEYBOARD_CORNER_BOTTOM_LEFT_PREFERENCE.second)
 
-    var keyboard_corner_bottom_right_preference: Boolean
-        get() = preferences.getBoolean(
-            KEYBOARD_CORNER_BOTTOM_RIGHT_PREFERENCE.first,
-            KEYBOARD_CORNER_BOTTOM_RIGHT_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(KEYBOARD_CORNER_BOTTOM_RIGHT_PREFERENCE.first, value)
-        }
+    var keyboard_corner_bottom_right_preference: Boolean by booleanPref(KEYBOARD_CORNER_BOTTOM_RIGHT_PREFERENCE.first, KEYBOARD_CORNER_BOTTOM_RIGHT_PREFERENCE.second)
 
-    var bunsetsu_separation_preference: Boolean
-        get() = preferences.getBoolean(
-            BUNSETSU_SEPARATION_PREFERENCE.first,
-            BUNSETSU_SEPARATION_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(BUNSETSU_SEPARATION_PREFERENCE.first, value)
-        }
+    var bunsetsu_separation_preference: Boolean by booleanPref(BUNSETSU_SEPARATION_PREFERENCE.first, BUNSETSU_SEPARATION_PREFERENCE.second)
 
-    var bunsetsu_cursor_move_preference: Boolean
-        get() = preferences.getBoolean(
-            BUNSETSU_CURSOR_MOVE_PREFERENCE.first,
-            BUNSETSU_CURSOR_MOVE_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(BUNSETSU_CURSOR_MOVE_PREFERENCE.first, value)
-        }
+    var bunsetsu_cursor_move_preference: Boolean by booleanPref(BUNSETSU_CURSOR_MOVE_PREFERENCE.first, BUNSETSU_CURSOR_MOVE_PREFERENCE.second)
 
-    var reconversion_preference: Boolean
-        get() = preferences.getBoolean(
-            RECONVERSION_PREFERENCE.first,
-            RECONVERSION_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(RECONVERSION_PREFERENCE.first, value)
-        }
+    var reconversion_preference: Boolean by booleanPref(RECONVERSION_PREFERENCE.first, RECONVERSION_PREFERENCE.second)
 
-    var conversion_key_swipe_cursor_move_preference: Boolean
-        get() = preferences.getBoolean(
-            CONVERSION_KEY_SWIPE_CURSOR_MOVE_PREFERENCE.first,
-            CONVERSION_KEY_SWIPE_CURSOR_MOVE_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(CONVERSION_KEY_SWIPE_CURSOR_MOVE_PREFERENCE.first, value)
-        }
+    var conversion_key_swipe_cursor_move_preference: Boolean by booleanPref(CONVERSION_KEY_SWIPE_CURSOR_MOVE_PREFERENCE.first, CONVERSION_KEY_SWIPE_CURSOR_MOVE_PREFERENCE.second)
 
-    var physical_keyboard_input_mode_preference: String
-        get() = preferences.getString(
-            PHYSICAL_KEYBOARD_INPUT_MODE_PREFERENCE.first,
-            PHYSICAL_KEYBOARD_INPUT_MODE_PREFERENCE.second
-        ) ?: PHYSICAL_KEYBOARD_INPUT_MODE_PREFERENCE.second
-        set(value) = preferences.edit {
-            it.putString(PHYSICAL_KEYBOARD_INPUT_MODE_PREFERENCE.first, value)
-        }
+    var physical_keyboard_input_mode_preference: String by stringPref(PHYSICAL_KEYBOARD_INPUT_MODE_PREFERENCE.first, PHYSICAL_KEYBOARD_INPUT_MODE_PREFERENCE.second)
 
-    var romaji_map_data_version: Int
-        get() = preferences.getInt(ROMAJI_MAP_DATA_VERSION.first, ROMAJI_MAP_DATA_VERSION.second)
-        set(value) = preferences.edit {
-            it.putInt(ROMAJI_MAP_DATA_VERSION.first, value)
-        }
+    var romaji_map_data_version: Int by intPref(ROMAJI_MAP_DATA_VERSION.first, ROMAJI_MAP_DATA_VERSION.second)
 
-    var qwerty_romaji_shift_conversion_preference: Boolean
-        get() = preferences.getBoolean(
-            QWERTY_ROMAJI_SHIFT_CONVERSION_PREFERENCE.first,
-            QWERTY_ROMAJI_SHIFT_CONVERSION_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(QWERTY_ROMAJI_SHIFT_CONVERSION_PREFERENCE.first, value)
-        }
+    var qwerty_romaji_shift_conversion_preference: Boolean by booleanPref(QWERTY_ROMAJI_SHIFT_CONVERSION_PREFERENCE.first, QWERTY_ROMAJI_SHIFT_CONVERSION_PREFERENCE.second)
 
     var last_pasted_clipboard_text_preference: String
         get() = preferences.getString(
@@ -4452,23 +3262,9 @@ object AppPreference {
             it.putString(LAST_PASTED_CLIPBOARD_TEXT_PREFERENCE.first, value)
         }
 
-    var tenkey_show_language_button_preference: Boolean
-        get() = preferences.getBoolean(
-            TENKEY_SHOW_IME_SWITCH_BUTTON.first,
-            TENKEY_SHOW_IME_SWITCH_BUTTON.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(TENKEY_SHOW_IME_SWITCH_BUTTON.first, value)
-        }
+    var tenkey_show_language_button_preference: Boolean by booleanPref(TENKEY_SHOW_IME_SWITCH_BUTTON.first, TENKEY_SHOW_IME_SWITCH_BUTTON.second)
 
-    var enable_zenz_preference: Boolean
-        get() = preferences.getBoolean(
-            ENABLE_ZENZ_PREFERENCE.first,
-            ENABLE_ZENZ_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(ENABLE_ZENZ_PREFERENCE.first, value)
-        }
+    var enable_zenz_preference: Boolean by booleanPref(ENABLE_ZENZ_PREFERENCE.first, ENABLE_ZENZ_PREFERENCE.second)
 
     var zenz_profile_preference: String
         get() = preferences.getString(
@@ -4479,98 +3275,32 @@ object AppPreference {
             it.putString(ZENZ_PROFILE_PREFERENCE.first, value)
         }
 
-    var enable_zenz_long_press_preference: Boolean
-        get() = preferences.getBoolean(
-            ENABLE_ZENZ_CONVERSION_LONG_PRESS_PREFERENCE.first,
-            ENABLE_ZENZ_CONVERSION_LONG_PRESS_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(ENABLE_ZENZ_CONVERSION_LONG_PRESS_PREFERENCE.first, value)
-        }
+    var enable_zenz_long_press_preference: Boolean by booleanPref(ENABLE_ZENZ_CONVERSION_LONG_PRESS_PREFERENCE.first, ENABLE_ZENZ_CONVERSION_LONG_PRESS_PREFERENCE.second)
 
     val enable_zenzai_preference: Boolean
         get() = preferences.getBoolean("enable_ai_conversion_zenzai_preference", false)
 
-    var enable_zenz_rerank_preference: Boolean
-        get() = preferences.getBoolean(
-            ENABLE_ZENZ_RERANK_PREFERENCE.first,
-            ENABLE_ZENZ_RERANK_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(ENABLE_ZENZ_RERANK_PREFERENCE.first, value)
-        }
+    var enable_zenz_rerank_preference: Boolean by booleanPref(ENABLE_ZENZ_RERANK_PREFERENCE.first, ENABLE_ZENZ_RERANK_PREFERENCE.second)
 
-    var zenz_debounce_time_preference: Int?
-        get() = preferences.getInt(
-            ZENZ_DEBOUNCE_TIME_PREFERENCE.first, ZENZ_DEBOUNCE_TIME_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(ZENZ_DEBOUNCE_TIME_PREFERENCE.first, value ?: 300)
-        }
+    var zenz_debounce_time_preference: Int? by nullableIntPref(ZENZ_DEBOUNCE_TIME_PREFERENCE.first, ZENZ_DEBOUNCE_TIME_PREFERENCE.second, 300)
 
-    var zenz_maximum_letter_size_preference: Int?
-        get() = preferences.getInt(
-            ZENZ_MAXIMUM_LETTER_SIZE_PREFERENCE.first, ZENZ_MAXIMUM_LETTER_SIZE_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(ZENZ_MAXIMUM_LETTER_SIZE_PREFERENCE.first, value ?: 32)
-        }
+    var zenz_maximum_letter_size_preference: Int? by nullableIntPref(ZENZ_MAXIMUM_LETTER_SIZE_PREFERENCE.first, ZENZ_MAXIMUM_LETTER_SIZE_PREFERENCE.second, 32)
 
-    var zenz_maximum_context_size_preference: Int?
-        get() = preferences.getInt(
-            ZENZ_MAXIMUM_CONTEXT_SIZE_PREFERENCE.first, ZENZ_MAXIMUM_CONTEXT_SIZE_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(ZENZ_MAXIMUM_CONTEXT_SIZE_PREFERENCE.first, value ?: 512)
-        }
+    var zenz_maximum_context_size_preference: Int? by nullableIntPref(ZENZ_MAXIMUM_CONTEXT_SIZE_PREFERENCE.first, ZENZ_MAXIMUM_CONTEXT_SIZE_PREFERENCE.second, 512)
 
-    var zenz_maximum_thread_size_preference: Int?
-        get() = preferences.getInt(
-            ZENZ_MAXIMUM_THREAD_SIZE_PREFERENCE.first, ZENZ_MAXIMUM_THREAD_SIZE_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(ZENZ_MAXIMUM_THREAD_SIZE_PREFERENCE.first, value ?: 4)
-        }
+    var zenz_maximum_thread_size_preference: Int? by nullableIntPref(ZENZ_MAXIMUM_THREAD_SIZE_PREFERENCE.first, ZENZ_MAXIMUM_THREAD_SIZE_PREFERENCE.second, 4)
 
-    var qwerty_key_vertical_margin: Float?
-        get() = preferences.getFloat(
-            QWERTY_KEY_VERTICAL_MARGIN.first,
-            QWERTY_KEY_VERTICAL_MARGIN.second
-        )
-        set(value) = preferences.edit {
-            it.putFloat(
-                QWERTY_KEY_VERTICAL_MARGIN.first,
-                value ?: 5.0f
-            )
-        }
+    var qwerty_key_vertical_margin: Float? by nullableFloatPref(QWERTY_KEY_VERTICAL_MARGIN.first, QWERTY_KEY_VERTICAL_MARGIN.second, 5.0f)
 
-    var qwerty_key_horizontal_gap: Float?
-        get() = preferences.getFloat(
-            QWERTY_KEY_HORIZONTAL_GAP.first,
-            QWERTY_KEY_HORIZONTAL_GAP.second
-        )
-        set(value) = preferences.edit {
-            it.putFloat(
-                QWERTY_KEY_HORIZONTAL_GAP.first,
-                value ?: 2.0f
-            )
-        }
+    var qwerty_key_horizontal_gap: Float? by nullableFloatPref(QWERTY_KEY_HORIZONTAL_GAP.first, QWERTY_KEY_HORIZONTAL_GAP.second, 2.0f)
 
-    var qwerty_key_indent_large: Float?
-        get() = preferences.getFloat(QWERTY_KEY_INDENT_LARGE.first, QWERTY_KEY_INDENT_LARGE.second)
-        set(value) = preferences.edit { it.putFloat(QWERTY_KEY_INDENT_LARGE.first, value ?: 23.0f) }
+    var qwerty_key_indent_large: Float? by nullableFloatPref(QWERTY_KEY_INDENT_LARGE.first, QWERTY_KEY_INDENT_LARGE.second, 23.0f)
 
-    var qwerty_key_indent_small: Float?
-        get() = preferences.getFloat(QWERTY_KEY_INDENT_SMALL.first, QWERTY_KEY_INDENT_SMALL.second)
-        set(value) = preferences.edit { it.putFloat(QWERTY_KEY_INDENT_SMALL.first, value ?: 9.0f) }
+    var qwerty_key_indent_small: Float? by nullableFloatPref(QWERTY_KEY_INDENT_SMALL.first, QWERTY_KEY_INDENT_SMALL.second, 9.0f)
 
-    var qwerty_key_side_margin: Float?
-        get() = preferences.getFloat(QWERTY_KEY_SIDE_MARGIN.first, QWERTY_KEY_SIDE_MARGIN.second)
-        set(value) = preferences.edit { it.putFloat(QWERTY_KEY_SIDE_MARGIN.first, value ?: 4.0f) }
+    var qwerty_key_side_margin: Float? by nullableFloatPref(QWERTY_KEY_SIDE_MARGIN.first, QWERTY_KEY_SIDE_MARGIN.second, 4.0f)
 
-    var qwerty_key_text_size: Float?
-        get() = preferences.getFloat(QWERTY_KEY_TEXT_SIZE.first, QWERTY_KEY_TEXT_SIZE.second)
-        set(value) = preferences.edit { it.putFloat(QWERTY_KEY_TEXT_SIZE.first, value ?: 18.0f) }
+    var qwerty_key_text_size: Float? by nullableFloatPref(QWERTY_KEY_TEXT_SIZE.first, QWERTY_KEY_TEXT_SIZE.second, 18.0f)
 
     var qwerty_symbol_keymap_text_size: Float?
         get() = preferences.getFloat(
@@ -4584,189 +3314,47 @@ object AppPreference {
             )
         }
 
-    var qwerty_special_key_text_size: Float?
-        get() = preferences.getFloat(
-            QWERTY_SPECIAL_KEY_TEXT_SIZE.first,
-            QWERTY_SPECIAL_KEY_TEXT_SIZE.second
-        )
-        set(value) = preferences.edit {
-            it.putFloat(
-                QWERTY_SPECIAL_KEY_TEXT_SIZE.first,
-                value ?: 12.0f
-            )
-        }
+    var qwerty_special_key_text_size: Float? by nullableFloatPref(QWERTY_SPECIAL_KEY_TEXT_SIZE.first, QWERTY_SPECIAL_KEY_TEXT_SIZE.second, 12.0f)
 
-    var qwerty_special_key_icon_size: Float?
-        get() = preferences.getFloat(
-            QWERTY_SPECIAL_KEY_ICON_SIZE.first,
-            QWERTY_SPECIAL_KEY_ICON_SIZE.second
-        )
-        set(value) = preferences.edit {
-            it.putFloat(
-                QWERTY_SPECIAL_KEY_ICON_SIZE.first,
-                value ?: 24.0f
-            )
-        }
+    var qwerty_special_key_icon_size: Float? by nullableFloatPref(QWERTY_SPECIAL_KEY_ICON_SIZE.first, QWERTY_SPECIAL_KEY_ICON_SIZE.second, 24.0f)
 
-    var liquid_glass_preference: Boolean
-        get() = preferences.getBoolean(
-            LIQUID_GLASS_ENABLE.first,
-            LIQUID_GLASS_ENABLE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(LIQUID_GLASS_ENABLE.first, value)
-        }
+    var liquid_glass_preference: Boolean by booleanPref(LIQUID_GLASS_ENABLE.first, LIQUID_GLASS_ENABLE.second)
 
-    var liquid_glass_blur_radius: Int
-        get() = preferences.getInt(
-            LIQUID_GLASS_BLUR_RADIUS.first,
-            LIQUID_GLASS_BLUR_RADIUS.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(LIQUID_GLASS_BLUR_RADIUS.first, value)
-        }
+    var liquid_glass_blur_radius: Int by intPref(LIQUID_GLASS_BLUR_RADIUS.first, LIQUID_GLASS_BLUR_RADIUS.second)
 
-    var custom_theme_border_enable: Boolean
-        get() = preferences.getBoolean(
-            CUSTOM_THEME_BORDER_ENABLE.first,
-            CUSTOM_THEME_BORDER_ENABLE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(CUSTOM_THEME_BORDER_ENABLE.first, value)
-        }
+    var custom_theme_border_enable: Boolean by booleanPref(CUSTOM_THEME_BORDER_ENABLE.first, CUSTOM_THEME_BORDER_ENABLE.second)
 
-    var custom_theme_border_color: Int
-        get() = preferences.getInt(
-            CUSTOM_THEME_BORDER_COLOR.first,
-            CUSTOM_THEME_BORDER_COLOR.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(CUSTOM_THEME_BORDER_COLOR.first, value)
-        }
+    var custom_theme_border_color: Int by intPref(CUSTOM_THEME_BORDER_COLOR.first, CUSTOM_THEME_BORDER_COLOR.second)
 
-    var liquid_glass_key_alpha: Int
-        get() = preferences.getInt(
-            LIQUID_GLASS_KEY_ALPHA.first,
-            LIQUID_GLASS_KEY_ALPHA.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(LIQUID_GLASS_KEY_ALPHA.first, value)
-        }
+    var liquid_glass_key_alpha: Int by intPref(LIQUID_GLASS_KEY_ALPHA.first, LIQUID_GLASS_KEY_ALPHA.second)
 
-    var custom_theme_input_color_enable: Boolean
-        get() = preferences.getBoolean(
-            CUSTOM_THEME_INPUT_COLOR_ENABLE.first,
-            CUSTOM_THEME_INPUT_COLOR_ENABLE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(CUSTOM_THEME_INPUT_COLOR_ENABLE.first, value)
-        }
+    var custom_theme_input_color_enable: Boolean by booleanPref(CUSTOM_THEME_INPUT_COLOR_ENABLE.first, CUSTOM_THEME_INPUT_COLOR_ENABLE.second)
 
-    var custom_theme_pre_edit_bg_color: Int
-        get() = preferences.getInt(CUSTOM_THEME_PRE_EDIT_BG.first, CUSTOM_THEME_PRE_EDIT_BG.second)
-        set(value) = preferences.edit { it.putInt(CUSTOM_THEME_PRE_EDIT_BG.first, value) }
+    var custom_theme_pre_edit_bg_color: Int by intPref(CUSTOM_THEME_PRE_EDIT_BG.first, CUSTOM_THEME_PRE_EDIT_BG.second)
 
-    var custom_theme_pre_edit_text_color: Int
-        get() = preferences.getInt(
-            CUSTOM_THEME_PRE_EDIT_TEXT.first,
-            CUSTOM_THEME_PRE_EDIT_TEXT.second
-        )
-        set(value) = preferences.edit { it.putInt(CUSTOM_THEME_PRE_EDIT_TEXT.first, value) }
+    var custom_theme_pre_edit_text_color: Int by intPref(CUSTOM_THEME_PRE_EDIT_TEXT.first, CUSTOM_THEME_PRE_EDIT_TEXT.second)
 
-    var custom_theme_post_edit_bg_color: Int
-        get() = preferences.getInt(
-            CUSTOM_THEME_POST_EDIT_BG.first,
-            CUSTOM_THEME_POST_EDIT_BG.second
-        )
-        set(value) = preferences.edit { it.putInt(CUSTOM_THEME_POST_EDIT_BG.first, value) }
+    var custom_theme_post_edit_bg_color: Int by intPref(CUSTOM_THEME_POST_EDIT_BG.first, CUSTOM_THEME_POST_EDIT_BG.second)
 
-    var custom_theme_post_edit_text_color: Int
-        get() = preferences.getInt(
-            CUSTOM_THEME_POST_EDIT_TEXT.first,
-            CUSTOM_THEME_POST_EDIT_TEXT.second
-        )
-        set(value) = preferences.edit { it.putInt(CUSTOM_THEME_POST_EDIT_TEXT.first, value) }
+    var custom_theme_post_edit_text_color: Int by intPref(CUSTOM_THEME_POST_EDIT_TEXT.first, CUSTOM_THEME_POST_EDIT_TEXT.second)
 
-    var sumire_english_qwerty_preference: Boolean
-        get() = preferences.getBoolean(
-            SUMIRE_ENGLISH_QWERTY_PREFERENCE.first,
-            SUMIRE_ENGLISH_QWERTY_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SUMIRE_ENGLISH_QWERTY_PREFERENCE.first, value)
-        }
+    var sumire_english_qwerty_preference: Boolean by booleanPref(SUMIRE_ENGLISH_QWERTY_PREFERENCE.first, SUMIRE_ENGLISH_QWERTY_PREFERENCE.second)
 
-    var sumire_restore_input_mode_on_restart_preference: Boolean
-        get() = preferences.getBoolean(
-            SUMIRE_RESTORE_INPUT_MODE_ON_RESTART_PREFERENCE.first,
-            SUMIRE_RESTORE_INPUT_MODE_ON_RESTART_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SUMIRE_RESTORE_INPUT_MODE_ON_RESTART_PREFERENCE.first, value)
-        }
+    var sumire_restore_input_mode_on_restart_preference: Boolean by booleanPref(SUMIRE_RESTORE_INPUT_MODE_ON_RESTART_PREFERENCE.first, SUMIRE_RESTORE_INPUT_MODE_ON_RESTART_PREFERENCE.second)
 
-    var sumire_restore_input_mode_only_within_time_preference: Boolean
-        get() = preferences.getBoolean(
-            SUMIRE_RESTORE_INPUT_MODE_ONLY_WITHIN_TIME_PREFERENCE.first,
-            SUMIRE_RESTORE_INPUT_MODE_ONLY_WITHIN_TIME_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SUMIRE_RESTORE_INPUT_MODE_ONLY_WITHIN_TIME_PREFERENCE.first, value)
-        }
+    var sumire_restore_input_mode_only_within_time_preference: Boolean by booleanPref(SUMIRE_RESTORE_INPUT_MODE_ONLY_WITHIN_TIME_PREFERENCE.first, SUMIRE_RESTORE_INPUT_MODE_ONLY_WITHIN_TIME_PREFERENCE.second)
 
-    var sumire_restore_input_mode_timeout_minutes_preference: Int
-        get() = preferences.getInt(
-            SUMIRE_RESTORE_INPUT_MODE_TIMEOUT_MINUTES_PREFERENCE.first,
-            SUMIRE_RESTORE_INPUT_MODE_TIMEOUT_MINUTES_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(SUMIRE_RESTORE_INPUT_MODE_TIMEOUT_MINUTES_PREFERENCE.first, value)
-        }
+    var sumire_restore_input_mode_timeout_minutes_preference: Int by intPref(SUMIRE_RESTORE_INPUT_MODE_TIMEOUT_MINUTES_PREFERENCE.first, SUMIRE_RESTORE_INPUT_MODE_TIMEOUT_MINUTES_PREFERENCE.second)
 
-    var sumire_last_input_mode_preference: String
-        get() = preferences.getString(
-            SUMIRE_LAST_INPUT_MODE_PREFERENCE.first,
-            SUMIRE_LAST_INPUT_MODE_PREFERENCE.second
-        ) ?: SUMIRE_LAST_INPUT_MODE_PREFERENCE.second
-        set(value) = preferences.edit {
-            it.putString(SUMIRE_LAST_INPUT_MODE_PREFERENCE.first, value)
-        }
+    var sumire_last_input_mode_preference: String by stringPref(SUMIRE_LAST_INPUT_MODE_PREFERENCE.first, SUMIRE_LAST_INPUT_MODE_PREFERENCE.second)
 
-    var sumire_last_input_mode_presentation_preference: String
-        get() = preferences.getString(
-            SUMIRE_LAST_INPUT_MODE_PRESENTATION_PREFERENCE.first,
-            SUMIRE_LAST_INPUT_MODE_PRESENTATION_PREFERENCE.second
-        ) ?: SUMIRE_LAST_INPUT_MODE_PRESENTATION_PREFERENCE.second
-        set(value) = preferences.edit {
-            it.putString(SUMIRE_LAST_INPUT_MODE_PRESENTATION_PREFERENCE.first, value)
-        }
+    var sumire_last_input_mode_presentation_preference: String by stringPref(SUMIRE_LAST_INPUT_MODE_PRESENTATION_PREFERENCE.first, SUMIRE_LAST_INPUT_MODE_PRESENTATION_PREFERENCE.second)
 
-    var sumire_last_input_mode_saved_at_epoch_millis_preference: Long
-        get() = preferences.getLong(
-            SUMIRE_LAST_INPUT_MODE_SAVED_AT_EPOCH_MILLIS_PREFERENCE.first,
-            SUMIRE_LAST_INPUT_MODE_SAVED_AT_EPOCH_MILLIS_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putLong(SUMIRE_LAST_INPUT_MODE_SAVED_AT_EPOCH_MILLIS_PREFERENCE.first, value)
-        }
+    var sumire_last_input_mode_saved_at_epoch_millis_preference: Long by longPref(SUMIRE_LAST_INPUT_MODE_SAVED_AT_EPOCH_MILLIS_PREFERENCE.first, SUMIRE_LAST_INPUT_MODE_SAVED_AT_EPOCH_MILLIS_PREFERENCE.second)
 
-    var conversion_candidates_romaji_enable_preference: Boolean
-        get() = preferences.getBoolean(
-            CONVERSION_CANDIDATES_ROMAJI_ENABLE_PREFERENCE.first,
-            CONVERSION_CANDIDATES_ROMAJI_ENABLE_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(CONVERSION_CANDIDATES_ROMAJI_ENABLE_PREFERENCE.first, value)
-        }
+    var conversion_candidates_romaji_enable_preference: Boolean by booleanPref(CONVERSION_CANDIDATES_ROMAJI_ENABLE_PREFERENCE.first, CONVERSION_CANDIDATES_ROMAJI_ENABLE_PREFERENCE.second)
 
-    var learn_first_candidate_dictionary_preference: Boolean
-        get() = preferences.getBoolean(
-            LEARN_FIRST_CANDIDATE_DICTIONARY_PREFERENCE.first,
-            LEARN_FIRST_CANDIDATE_DICTIONARY_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(LEARN_FIRST_CANDIDATE_DICTIONARY_PREFERENCE.first, value)
-        }
+    var learn_first_candidate_dictionary_preference: Boolean by booleanPref(LEARN_FIRST_CANDIDATE_DICTIONARY_PREFERENCE.first, LEARN_FIRST_CANDIDATE_DICTIONARY_PREFERENCE.second)
 
     val learningEligibilityPolicy: LearningEligibilityPolicy
         get() = LearningEligibilityPolicy(
@@ -4780,30 +3368,11 @@ object AppPreference {
             },
         )
 
-    var learn_dictionary_allow_mixed_symbols_numbers_preference: Boolean
-        get() = preferences.getBoolean(
-            LEARN_DICTIONARY_ALLOW_MIXED_SYMBOLS_NUMBERS_PREFERENCE.first,
-            LEARN_DICTIONARY_ALLOW_MIXED_SYMBOLS_NUMBERS_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(LEARN_DICTIONARY_ALLOW_MIXED_SYMBOLS_NUMBERS_PREFERENCE.first, value)
-        }
+    var learn_dictionary_allow_mixed_symbols_numbers_preference: Boolean by booleanPref(LEARN_DICTIONARY_ALLOW_MIXED_SYMBOLS_NUMBERS_PREFERENCE.first, LEARN_DICTIONARY_ALLOW_MIXED_SYMBOLS_NUMBERS_PREFERENCE.second)
 
-    var enable_prediction_search_learn_dictionary_preference: Boolean
-        get() = preferences.getBoolean(
-            ENABLE_PREDICTION_SEARCH_LEARN_DICTIONARY_PREFERENCE.first,
-            ENABLE_PREDICTION_SEARCH_LEARN_DICTIONARY_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(ENABLE_PREDICTION_SEARCH_LEARN_DICTIONARY_PREFERENCE.first, value)
-        }
+    var enable_prediction_search_learn_dictionary_preference: Boolean by booleanPref(ENABLE_PREDICTION_SEARCH_LEARN_DICTIONARY_PREFERENCE.first, ENABLE_PREDICTION_SEARCH_LEARN_DICTIONARY_PREFERENCE.second)
 
-    var learn_prediction_preference: Int
-        get() = preferences.getInt(
-            LEARN_PREDICTION_PREFERENCE.first,
-            LEARN_PREDICTION_PREFERENCE.second
-        )
-        set(value) = preferences.edit { it.putInt(LEARN_PREDICTION_PREFERENCE.first, value) }
+    var learn_prediction_preference: Int by intPref(LEARN_PREDICTION_PREFERENCE.first, LEARN_PREDICTION_PREFERENCE.second)
 
     var learn_dictionary_prediction_candidate_limit_preference: Int
         get() = preferences.getInt(
@@ -4817,28 +3386,11 @@ object AppPreference {
             )
         }
 
-    var circular_flickWindow_scale: Float
-        get() = preferences.getFloat(
-            CIRCULAR_FLICK_WINDOW_SCALE.first,
-            CIRCULAR_FLICK_WINDOW_SCALE.second
-        )
-        set(value) = preferences.edit { it.putFloat(CIRCULAR_FLICK_WINDOW_SCALE.first, value) }
+    var circular_flickWindow_scale: Float by floatPref(CIRCULAR_FLICK_WINDOW_SCALE.first, CIRCULAR_FLICK_WINDOW_SCALE.second)
 
-    var custom_theme_border_width: Int
-        get() = preferences.getInt(
-            CUSTOM_THEME_BORDER_WIDTH.first,
-            CUSTOM_THEME_BORDER_WIDTH.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(CUSTOM_THEME_BORDER_WIDTH.first, value)
-        }
+    var custom_theme_border_width: Int by intPref(CUSTOM_THEME_BORDER_WIDTH.first, CUSTOM_THEME_BORDER_WIDTH.second)
 
-    var circularFlick5DirectionsEnable: Boolean
-        get() = preferences.getBoolean(
-            PREF_FIVE_DIRECTIONS_ENABLE.first,
-            PREF_FIVE_DIRECTIONS_ENABLE.second
-        )
-        set(value) = preferences.edit { it.putBoolean(PREF_FIVE_DIRECTIONS_ENABLE.first, value) }
+    var circularFlick5DirectionsEnable: Boolean by booleanPref(PREF_FIVE_DIRECTIONS_ENABLE.first, PREF_FIVE_DIRECTIONS_ENABLE.second)
 
     var circularFlickDirectionCount: Int
         get() {
@@ -4859,148 +3411,51 @@ object AppPreference {
             it.putInt(PREF_CIRCULAR_DIRECTION_COUNT.first, value.coerceIn(4, 7))
         }
 
-    var circularFlickUpStart: Float
-        get() = preferences.getFloat(PREF_UP_START.first, PREF_UP_START.second)
-        set(value) = preferences.edit { it.putFloat(PREF_UP_START.first, value) }
+    var circularFlickUpStart: Float by floatPref(PREF_UP_START.first, PREF_UP_START.second)
 
-    var circularFlickUpSweep: Float
-        get() = preferences.getFloat(PREF_UP_SWEEP.first, PREF_UP_SWEEP.second)
-        set(value) = preferences.edit { it.putFloat(PREF_UP_SWEEP.first, value) }
+    var circularFlickUpSweep: Float by floatPref(PREF_UP_SWEEP.first, PREF_UP_SWEEP.second)
 
-    var circularFlickRightStart: Float
-        get() = preferences.getFloat(PREF_RIGHT_START.first, PREF_RIGHT_START.second)
-        set(value) = preferences.edit { it.putFloat(PREF_RIGHT_START.first, value) }
+    var circularFlickRightStart: Float by floatPref(PREF_RIGHT_START.first, PREF_RIGHT_START.second)
 
-    var circularFlickRightSweep: Float
-        get() = preferences.getFloat(PREF_RIGHT_SWEEP.first, PREF_RIGHT_SWEEP.second)
-        set(value) = preferences.edit { it.putFloat(PREF_RIGHT_SWEEP.first, value) }
+    var circularFlickRightSweep: Float by floatPref(PREF_RIGHT_SWEEP.first, PREF_RIGHT_SWEEP.second)
 
-    var circularFlickDownStart: Float
-        get() = preferences.getFloat(PREF_DOWN_START.first, PREF_DOWN_START.second)
-        set(value) = preferences.edit { it.putFloat(PREF_DOWN_START.first, value) }
+    var circularFlickDownStart: Float by floatPref(PREF_DOWN_START.first, PREF_DOWN_START.second)
 
-    var circularFlickDownSweep: Float
-        get() = preferences.getFloat(PREF_DOWN_SWEEP.first, PREF_DOWN_SWEEP.second)
-        set(value) = preferences.edit { it.putFloat(PREF_DOWN_SWEEP.first, value) }
+    var circularFlickDownSweep: Float by floatPref(PREF_DOWN_SWEEP.first, PREF_DOWN_SWEEP.second)
 
-    var circularFlickLeftStart: Float
-        get() = preferences.getFloat(PREF_LEFT_START.first, PREF_LEFT_START.second)
-        set(value) = preferences.edit { it.putFloat(PREF_LEFT_START.first, value) }
+    var circularFlickLeftStart: Float by floatPref(PREF_LEFT_START.first, PREF_LEFT_START.second)
 
-    var circularFlickLeftSweep: Float
-        get() = preferences.getFloat(PREF_LEFT_SWEEP.first, PREF_LEFT_SWEEP.second)
-        set(value) = preferences.edit { it.putFloat(PREF_LEFT_SWEEP.first, value) }
+    var circularFlickLeftSweep: Float by floatPref(PREF_LEFT_SWEEP.first, PREF_LEFT_SWEEP.second)
 
-    var circularFlickUpRightStart: Float
-        get() = preferences.getFloat(PREF_UP_RIGHT_START.first, PREF_UP_RIGHT_START.second)
-        set(value) = preferences.edit { it.putFloat(PREF_UP_RIGHT_START.first, value) }
+    var circularFlickUpRightStart: Float by floatPref(PREF_UP_RIGHT_START.first, PREF_UP_RIGHT_START.second)
 
-    var circularFlickUpRightSweep: Float
-        get() = preferences.getFloat(PREF_UP_RIGHT_SWEEP.first, PREF_UP_RIGHT_SWEEP.second)
-        set(value) = preferences.edit { it.putFloat(PREF_UP_RIGHT_SWEEP.first, value) }
+    var circularFlickUpRightSweep: Float by floatPref(PREF_UP_RIGHT_SWEEP.first, PREF_UP_RIGHT_SWEEP.second)
 
-    var circularFlickSlot5Start: Float
-        get() = preferences.getFloat(PREF_SLOT_5_START.first, PREF_SLOT_5_START.second)
-        set(value) = preferences.edit { it.putFloat(PREF_SLOT_5_START.first, value) }
+    var circularFlickSlot5Start: Float by floatPref(PREF_SLOT_5_START.first, PREF_SLOT_5_START.second)
 
-    var circularFlickSlot5Sweep: Float
-        get() = preferences.getFloat(PREF_SLOT_5_SWEEP.first, PREF_SLOT_5_SWEEP.second)
-        set(value) = preferences.edit { it.putFloat(PREF_SLOT_5_SWEEP.first, value) }
+    var circularFlickSlot5Sweep: Float by floatPref(PREF_SLOT_5_SWEEP.first, PREF_SLOT_5_SWEEP.second)
 
-    var circularFlickSlot6Start: Float
-        get() = preferences.getFloat(PREF_SLOT_6_START.first, PREF_SLOT_6_START.second)
-        set(value) = preferences.edit { it.putFloat(PREF_SLOT_6_START.first, value) }
+    var circularFlickSlot6Start: Float by floatPref(PREF_SLOT_6_START.first, PREF_SLOT_6_START.second)
 
-    var circularFlickSlot6Sweep: Float
-        get() = preferences.getFloat(PREF_SLOT_6_SWEEP.first, PREF_SLOT_6_SWEEP.second)
-        set(value) = preferences.edit { it.putFloat(PREF_SLOT_6_SWEEP.first, value) }
+    var circularFlickSlot6Sweep: Float by floatPref(PREF_SLOT_6_SWEEP.first, PREF_SLOT_6_SWEEP.second)
 
-    var qwerty_switch_number_key_without_number_preference: Boolean
-        get() = preferences.getBoolean(
-            QWERTY_SWITCH_NUMBER_KEY_WITHOUT_NUMBER_PREFERENCE.first,
-            QWERTY_SWITCH_NUMBER_KEY_WITHOUT_NUMBER_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(
-                QWERTY_SWITCH_NUMBER_KEY_WITHOUT_NUMBER_PREFERENCE.first,
-                value
-            )
-        }
+    var qwerty_switch_number_key_without_number_preference: Boolean by booleanPref(QWERTY_SWITCH_NUMBER_KEY_WITHOUT_NUMBER_PREFERENCE.first, QWERTY_SWITCH_NUMBER_KEY_WITHOUT_NUMBER_PREFERENCE.second)
 
-    var keyboard_margin_start_dp: Int?
-        get() = preferences.getInt(KEYBOARD_MARGIN_START_DP.first, KEYBOARD_MARGIN_START_DP.second)
-        set(value) = preferences.edit { it.putInt(KEYBOARD_MARGIN_START_DP.first, value ?: 0) }
+    var keyboard_margin_start_dp: Int? by nullableIntPref(KEYBOARD_MARGIN_START_DP.first, KEYBOARD_MARGIN_START_DP.second, 0)
 
-    var keyboard_margin_end_dp: Int?
-        get() = preferences.getInt(KEYBOARD_MARGIN_END_DP.first, KEYBOARD_MARGIN_END_DP.second)
-        set(value) = preferences.edit { it.putInt(KEYBOARD_MARGIN_END_DP.first, value ?: 0) }
+    var keyboard_margin_end_dp: Int? by nullableIntPref(KEYBOARD_MARGIN_END_DP.first, KEYBOARD_MARGIN_END_DP.second, 0)
 
-    var qwerty_keyboard_margin_start_dp: Int?
-        get() = preferences.getInt(
-            QWERTY_KEYBOARD_MARGIN_START_DP.first,
-            QWERTY_KEYBOARD_MARGIN_START_DP.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                QWERTY_KEYBOARD_MARGIN_START_DP.first,
-                value ?: 0
-            )
-        }
+    var qwerty_keyboard_margin_start_dp: Int? by nullableIntPref(QWERTY_KEYBOARD_MARGIN_START_DP.first, QWERTY_KEYBOARD_MARGIN_START_DP.second, 0)
 
-    var qwerty_keyboard_margin_end_dp: Int?
-        get() = preferences.getInt(
-            QWERTY_KEYBOARD_MARGIN_END_DP.first,
-            QWERTY_KEYBOARD_MARGIN_END_DP.second
-        )
-        set(value) = preferences.edit { it.putInt(QWERTY_KEYBOARD_MARGIN_END_DP.first, value ?: 0) }
+    var qwerty_keyboard_margin_end_dp: Int? by nullableIntPref(QWERTY_KEYBOARD_MARGIN_END_DP.first, QWERTY_KEYBOARD_MARGIN_END_DP.second, 0)
 
-    var keyboard_margin_start_dp_landscape: Int?
-        get() = preferences.getInt(
-            KEYBOARD_MARGIN_START_DP_LANDSCAPE.first,
-            KEYBOARD_MARGIN_START_DP_LANDSCAPE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                KEYBOARD_MARGIN_START_DP_LANDSCAPE.first,
-                value ?: 0
-            )
-        }
+    var keyboard_margin_start_dp_landscape: Int? by nullableIntPref(KEYBOARD_MARGIN_START_DP_LANDSCAPE.first, KEYBOARD_MARGIN_START_DP_LANDSCAPE.second, 0)
 
-    var keyboard_margin_end_dp_landscape: Int?
-        get() = preferences.getInt(
-            KEYBOARD_MARGIN_END_DP_LANDSCAPE.first,
-            KEYBOARD_MARGIN_END_DP_LANDSCAPE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                KEYBOARD_MARGIN_END_DP_LANDSCAPE.first,
-                value ?: 0
-            )
-        }
+    var keyboard_margin_end_dp_landscape: Int? by nullableIntPref(KEYBOARD_MARGIN_END_DP_LANDSCAPE.first, KEYBOARD_MARGIN_END_DP_LANDSCAPE.second, 0)
 
-    var qwerty_keyboard_margin_start_dp_landscape: Int?
-        get() = preferences.getInt(
-            QWERTY_KEYBOARD_MARGIN_START_DP_LANDSCAPE.first,
-            QWERTY_KEYBOARD_MARGIN_START_DP_LANDSCAPE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                QWERTY_KEYBOARD_MARGIN_START_DP_LANDSCAPE.first,
-                value ?: 0
-            )
-        }
+    var qwerty_keyboard_margin_start_dp_landscape: Int? by nullableIntPref(QWERTY_KEYBOARD_MARGIN_START_DP_LANDSCAPE.first, QWERTY_KEYBOARD_MARGIN_START_DP_LANDSCAPE.second, 0)
 
-    var qwerty_keyboard_margin_end_dp_landscape: Int?
-        get() = preferences.getInt(
-            QWERTY_KEYBOARD_MARGIN_END_DP_LANDSCAPE.first,
-            QWERTY_KEYBOARD_MARGIN_END_DP_LANDSCAPE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(
-                QWERTY_KEYBOARD_MARGIN_END_DP_LANDSCAPE.first,
-                value ?: 0
-            )
-        }
+    var qwerty_keyboard_margin_end_dp_landscape: Int? by nullableIntPref(QWERTY_KEYBOARD_MARGIN_END_DP_LANDSCAPE.first, QWERTY_KEYBOARD_MARGIN_END_DP_LANDSCAPE.second, 0)
 
     var zenz_model_uri_preference: String
         get() = preferences.getString(
@@ -5016,14 +3471,7 @@ object AppPreference {
     val zenz_model_selection_version: String
         get() = preferences.getString(ZENZ_MODEL_SELECTION_VERSION, "").orEmpty()
 
-    var enable_gemma_translation_preference: Boolean
-        get() = preferences.getBoolean(
-            ENABLE_GEMMA_TRANSLATION_PREFERENCE.first,
-            ENABLE_GEMMA_TRANSLATION_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(ENABLE_GEMMA_TRANSLATION_PREFERENCE.first, value)
-        }
+    var enable_gemma_translation_preference: Boolean by booleanPref(ENABLE_GEMMA_TRANSLATION_PREFERENCE.first, ENABLE_GEMMA_TRANSLATION_PREFERENCE.second)
 
     var gemma_translation_model_path_preference: String
         get() = preferences.getString(
@@ -5034,23 +3482,9 @@ object AppPreference {
             it.putString(GEMMA_TRANSLATION_MODEL_PATH_PREFERENCE.first, value)
         }
 
-    var gemma_translation_backend_preference: String
-        get() = preferences.getString(
-            GEMMA_TRANSLATION_BACKEND_PREFERENCE.first,
-            GEMMA_TRANSLATION_BACKEND_PREFERENCE.second
-        ) ?: GEMMA_TRANSLATION_BACKEND_PREFERENCE.second
-        set(value) = preferences.edit {
-            it.putString(GEMMA_TRANSLATION_BACKEND_PREFERENCE.first, value)
-        }
+    var gemma_translation_backend_preference: String by stringPref(GEMMA_TRANSLATION_BACKEND_PREFERENCE.first, GEMMA_TRANSLATION_BACKEND_PREFERENCE.second)
 
-    var gemma_translation_target_language_preference: String
-        get() = preferences.getString(
-            GEMMA_TRANSLATION_TARGET_LANGUAGE_PREFERENCE.first,
-            GEMMA_TRANSLATION_TARGET_LANGUAGE_PREFERENCE.second
-        ) ?: GEMMA_TRANSLATION_TARGET_LANGUAGE_PREFERENCE.second
-        set(value) = preferences.edit {
-            it.putString(GEMMA_TRANSLATION_TARGET_LANGUAGE_PREFERENCE.first, value)
-        }
+    var gemma_translation_target_language_preference: String by stringPref(GEMMA_TRANSLATION_TARGET_LANGUAGE_PREFERENCE.first, GEMMA_TRANSLATION_TARGET_LANGUAGE_PREFERENCE.second)
 
     var gemma_handwriting_auto_recognition_delay_preference: Int
         get() = preferences.getInt(
@@ -5182,14 +3616,7 @@ object AppPreference {
             it.putString(KEYBOARD_BACKGROUND_VIDEO_QUALITY_PREFERENCE.first, value)
         }
 
-    var suminagashi_ink_effect_preference: Boolean
-        get() = preferences.getBoolean(
-            SUMINAGASHI_INK_EFFECT_ENABLE.first,
-            SUMINAGASHI_INK_EFFECT_ENABLE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SUMINAGASHI_INK_EFFECT_ENABLE.first, value)
-        }
+    var suminagashi_ink_effect_preference: Boolean by booleanPref(SUMINAGASHI_INK_EFFECT_ENABLE.first, SUMINAGASHI_INK_EFFECT_ENABLE.second)
 
     var keyboard_touch_effect_type_preference: String
         get() {
@@ -5245,14 +3672,7 @@ object AppPreference {
             )
         }
 
-    var suminagashi_ink_color_preference: Int
-        get() = preferences.getInt(
-            SUMINAGASHI_INK_COLOR.first,
-            SUMINAGASHI_INK_COLOR.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(SUMINAGASHI_INK_COLOR.first, value)
-        }
+    var suminagashi_ink_color_preference: Int by intPref(SUMINAGASHI_INK_COLOR.first, SUMINAGASHI_INK_COLOR.second)
 
     var keyboard_touch_effect_color_mode_preference: String
         get() {
@@ -5359,14 +3779,7 @@ object AppPreference {
             )
         }
 
-    var keyboard_touch_effect_cinematic_wave_secondary_color_auto_preference: Boolean
-        get() = preferences.getBoolean(
-            KEYBOARD_TOUCH_EFFECT_CINEMATIC_WAVE_SECONDARY_COLOR_AUTO.first,
-            KEYBOARD_TOUCH_EFFECT_CINEMATIC_WAVE_SECONDARY_COLOR_AUTO.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(KEYBOARD_TOUCH_EFFECT_CINEMATIC_WAVE_SECONDARY_COLOR_AUTO.first, value)
-        }
+    var keyboard_touch_effect_cinematic_wave_secondary_color_auto_preference: Boolean by booleanPref(KEYBOARD_TOUCH_EFFECT_CINEMATIC_WAVE_SECONDARY_COLOR_AUTO.first, KEYBOARD_TOUCH_EFFECT_CINEMATIC_WAVE_SECONDARY_COLOR_AUTO.second)
 
     var keyboard_touch_effect_cinematic_wave_type_preference: String
         get() {
@@ -5462,68 +3875,19 @@ object AppPreference {
         return SprayPaintSettings.normalizePalette(value)
     }
 
-    var save_last_used_keyboard_enable_preference: Boolean
-        get() = preferences.getBoolean(
-            SAVE_LAST_USED_KEYBOARD.first,
-            SAVE_LAST_USED_KEYBOARD.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(SAVE_LAST_USED_KEYBOARD.first, value)
-        }
+    var save_last_used_keyboard_enable_preference: Boolean by booleanPref(SAVE_LAST_USED_KEYBOARD.first, SAVE_LAST_USED_KEYBOARD.second)
 
-    var save_last_used_keyboard_position_preference: Int
-        get() = preferences.getInt(
-            SAVE_LAST_USED_KEYBOARD_POSITION.first,
-            SAVE_LAST_USED_KEYBOARD_POSITION.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(SAVE_LAST_USED_KEYBOARD_POSITION.first, value)
-        }
+    var save_last_used_keyboard_position_preference: Int by intPref(SAVE_LAST_USED_KEYBOARD_POSITION.first, SAVE_LAST_USED_KEYBOARD_POSITION.second)
 
-    var enable_zenz_right_context_preference: Boolean
-        get() = preferences.getBoolean(
-            ENABLE_ZENZ_RIGHT_CONTEXT_PREFERENCE.first,
-            ENABLE_ZENZ_RIGHT_CONTEXT_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(ENABLE_ZENZ_RIGHT_CONTEXT_PREFERENCE.first, value)
-        }
+    var enable_zenz_right_context_preference: Boolean by booleanPref(ENABLE_ZENZ_RIGHT_CONTEXT_PREFERENCE.first, ENABLE_ZENZ_RIGHT_CONTEXT_PREFERENCE.second)
 
-    var enable_typo_correction_japanese_flick_keyboard_preference: Boolean
-        get() = preferences.getBoolean(
-            TYPO_CORRECTION_JA_FLICK.first,
-            TYPO_CORRECTION_JA_FLICK.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(TYPO_CORRECTION_JA_FLICK.first, value)
-        }
+    var enable_typo_correction_japanese_flick_keyboard_preference: Boolean by booleanPref(TYPO_CORRECTION_JA_FLICK.first, TYPO_CORRECTION_JA_FLICK.second)
 
-    var ai_features_master_enabled_preference: Boolean
-        get() = preferences.getBoolean(
-            AI_FEATURES_MASTER_ENABLED_KEY,
-            com.kazumaproject.markdownhelperkeyboard.variant.AppVariantConfig.aiEnabledByDefault
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(AI_FEATURES_MASTER_ENABLED_KEY, value)
-        }
+    var ai_features_master_enabled_preference: Boolean by booleanPref(AI_FEATURES_MASTER_ENABLED_KEY, com.kazumaproject.markdownhelperkeyboard.variant.AppVariantConfig.aiEnabledByDefault)
 
-    var enable_joint_ime_reranker_preference: Boolean
-        get() = preferences.getBoolean(
-            ENABLE_JOINT_IME_RERANKER.first,
-            ENABLE_JOINT_IME_RERANKER.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(ENABLE_JOINT_IME_RERANKER.first, value)
-        }
+    var enable_joint_ime_reranker_preference: Boolean by booleanPref(ENABLE_JOINT_IME_RERANKER.first, ENABLE_JOINT_IME_RERANKER.second)
 
-    var joint_ime_reranker_style_preference: String
-        get() = preferences.getString(
-            JOINT_IME_RERANKER_STYLE.first,
-            JOINT_IME_RERANKER_STYLE.second
-        ) ?: JOINT_IME_RERANKER_STYLE.second
-        set(value) = preferences.edit {
-            it.putString(JOINT_IME_RERANKER_STYLE.first, value)
-        }
+    var joint_ime_reranker_style_preference: String by stringPref(JOINT_IME_RERANKER_STYLE.first, JOINT_IME_RERANKER_STYLE.second)
 
     var joint_ime_reranker_threads_preference: Int
         get() {
@@ -5558,62 +3922,17 @@ object AppPreference {
             it.putString(JOINT_IME_RERANKER_MAX_CANDIDATES.first, value.coerceIn(2, 10).toString())
         }
 
-    var nazuna_custom_model_path_preference: String
-        get() = preferences.getString(
-            NAZUNA_CUSTOM_MODEL_PATH.first,
-            NAZUNA_CUSTOM_MODEL_PATH.second
-        ) ?: NAZUNA_CUSTOM_MODEL_PATH.second
-        set(value) = preferences.edit {
-            it.putString(NAZUNA_CUSTOM_MODEL_PATH.first, value)
-        }
+    var nazuna_custom_model_path_preference: String by stringPref(NAZUNA_CUSTOM_MODEL_PATH.first, NAZUNA_CUSTOM_MODEL_PATH.second)
 
-    var nazuna_custom_model_name_preference: String
-        get() = preferences.getString(
-            NAZUNA_CUSTOM_MODEL_NAME.first,
-            NAZUNA_CUSTOM_MODEL_NAME.second
-        ) ?: NAZUNA_CUSTOM_MODEL_NAME.second
-        set(value) = preferences.edit {
-            it.putString(NAZUNA_CUSTOM_MODEL_NAME.first, value)
-        }
+    var nazuna_custom_model_name_preference: String by stringPref(NAZUNA_CUSTOM_MODEL_NAME.first, NAZUNA_CUSTOM_MODEL_NAME.second)
 
-    var enable_typo_correction_qwerty_english_keyboard_preference: Boolean
-        get() = preferences.getBoolean(
-            TYPO_CORRECTION_EN_QWERTY.first,
-            TYPO_CORRECTION_EN_QWERTY.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(TYPO_CORRECTION_EN_QWERTY.first, value)
-        }
+    var enable_typo_correction_qwerty_english_keyboard_preference: Boolean by booleanPref(TYPO_CORRECTION_EN_QWERTY.first, TYPO_CORRECTION_EN_QWERTY.second)
 
-    var custom_romaji_zenkaku_conversion_enable_preference: Boolean
-        get() = preferences.getBoolean(
-            CUSTOM_ROMAJI_ZENKAKU_CONVERSION_ENABLE_PREFERENCE.first,
-            CUSTOM_ROMAJI_ZENKAKU_CONVERSION_ENABLE_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putBoolean(
-                CUSTOM_ROMAJI_ZENKAKU_CONVERSION_ENABLE_PREFERENCE.first,
-                value
-            )
-        }
+    var custom_romaji_zenkaku_conversion_enable_preference: Boolean by booleanPref(CUSTOM_ROMAJI_ZENKAKU_CONVERSION_ENABLE_PREFERENCE.first, CUSTOM_ROMAJI_ZENKAKU_CONVERSION_ENABLE_PREFERENCE.second)
 
-    var omission_search_offset_score_preference: Int
-        get() = preferences.getInt(
-            OMISSION_SEARCH_OFFSET_SCORE_PREFERENCE.first,
-            OMISSION_SEARCH_OFFSET_SCORE_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(OMISSION_SEARCH_OFFSET_SCORE_PREFERENCE.first, value)
-        }
+    var omission_search_offset_score_preference: Int by intPref(OMISSION_SEARCH_OFFSET_SCORE_PREFERENCE.first, OMISSION_SEARCH_OFFSET_SCORE_PREFERENCE.second)
 
-    var enable_typo_correction_japanese_flick_keyboard_offset_score_preference: Int
-        get() = preferences.getInt(
-            TYPO_CORRECTION_JA_FLICK_OFFSET_SCORE_PREFERENCE.first,
-            TYPO_CORRECTION_JA_FLICK_OFFSET_SCORE_PREFERENCE.second
-        )
-        set(value) = preferences.edit {
-            it.putInt(TYPO_CORRECTION_JA_FLICK_OFFSET_SCORE_PREFERENCE.first, value)
-        }
+    var enable_typo_correction_japanese_flick_keyboard_offset_score_preference: Int by intPref(TYPO_CORRECTION_JA_FLICK_OFFSET_SCORE_PREFERENCE.first, TYPO_CORRECTION_JA_FLICK_OFFSET_SCORE_PREFERENCE.second)
 
     /**
      * キーボード側で使用するためのマップ取得メソッド
