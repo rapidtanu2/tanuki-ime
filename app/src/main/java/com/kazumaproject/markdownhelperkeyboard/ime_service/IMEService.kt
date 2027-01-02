@@ -33634,156 +33634,131 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
 
     private fun handleJapaneseModeSpaceKey(
         mainView: MainLayoutBinding, suggestions: List<Candidate>, insertString: String
-    ) {
-        if (cycleFocusedBunsetsuCandidate(delta = 1)) {
-            return
-        }
-
-        beginHenkan()
-        suggestionClickNum += 1
-        suggestionClickNum = suggestionClickNum.coerceAtMost(suggestions.size + 1)
-        mainView.suggestionRecyclerView.apply {
-            smoothScrollToPosition(
-                (suggestionClickNum - 1 + 2).coerceAtLeast(0).coerceAtMost(suggestions.size - 1)
-            )
-            suggestionAdapter?.updateHighlightPosition((suggestionClickNum - 1).coerceAtLeast(0))
-        }
-        setConvertLetterInJapaneseFromButton(suggestions, true, mainView, insertString)
-    }
-
-    private fun handleJapaneseModeSpaceKeyWithBunsetsu(
-        mainView: MainLayoutBinding, suggestions: List<Candidate>, insertString: String
-    ) {
-        if (shouldUseBunsetsuCursorMoveSession()) {
-            scope.launch {
-                val activated = activateBunsetsuConversionSession(
-                    input = insertString,
-                    mainView = mainView
-                )
-                if (!activated) {
-                    handleJapaneseModeSpaceKey(mainView, suggestions, insertString)
-                }
-            }
-            return
-        }
-
-        val position = bunsetsuPositionList?.firstOrNull()
-
-        if (position != null && stringInTail.get().isEmpty()) {
-            // 区切り位置がある場合：文字列を分割する
-            val head = insertString.substring(0, position)
-            val tail = insertString.substring(position)
-
-            _inputString.update { head }
-            stringInTail.set(tail)
-            Timber.d(
-                "handleJapaneseModeSpaceKeyWithBunsetsu called: $bunsetsuPositionList | head: $head, tail: $tail $stringInTail"
-            )
-            beginHenkan()
-            henkanPressedWithBunsetsuDetect = true
-            bunsetsuPositionList?.let {
-                if (it.size > 1) {
-                    bunsetusMultipleDetect = true
-                }
-            }
-        } else {
-            beginHenkan()
-            suggestionClickNum += 1
-            suggestionClickNum = suggestionClickNum.coerceAtMost(suggestions.size + 1)
-            mainView.suggestionRecyclerView.apply {
-                smoothScrollToPosition(
-                    (suggestionClickNum - 1 + 2).coerceAtLeast(0).coerceAtMost(suggestions.size - 1)
-                )
-                suggestionAdapter?.updateHighlightPosition((suggestionClickNum - 1).coerceAtLeast(0))
-            }
-            setConvertLetterInJapaneseFromButton(suggestions, true, mainView, insertString)
-            Timber.d(
-                "handleJapaneseModeSpaceKeyWithBunsetsu called: No split position. Full string to tail: $insertString"
-            )
-        }
-    }
-
-    private fun handleJapaneseModeSpaceKeyWithBunsetsuFloating(
-        floatingKeyboardLayoutBinding: FloatingKeyboardLayoutBinding,
-        suggestions: List<Candidate>,
-        insertString: String
-    ) {
-        if (shouldUseBunsetsuCursorMoveSession()) {
-            val mainView = mainLayoutBinding ?: return
-            scope.launch {
-                val activated = activateBunsetsuConversionSession(
-                    input = insertString,
-                    mainView = mainView,
-                    floatingKeyboardLayoutBinding = floatingKeyboardLayoutBinding
-                )
-                if (!activated) {
-                    handleJapaneseModeSpaceKeyFloating(
-                        floatingKeyboardLayoutBinding,
-                        suggestions,
-                        insertString
-                    )
-                }
-            }
-            return
-        }
-
-        val position = bunsetsuPositionList?.firstOrNull()
-
-        if (position != null && stringInTail.get().isEmpty()) {
-            // 区切り位置がある場合：文字列を分割する
-            val head = insertString.substring(0, position)
-            val tail = insertString.substring(position)
-
-            _inputString.update { head }
-            stringInTail.set(tail)
-            Timber.d(
-                "handleJapaneseModeSpaceKeyWithBunsetsu called: $bunsetsuPositionList | head: $head, tail: $tail $stringInTail"
-            )
-            beginHenkan()
-            henkanPressedWithBunsetsuDetect = true
-        } else {
-            beginHenkan()
-            suggestionClickNum += 1
-            suggestionClickNum = suggestionClickNum.coerceAtMost(suggestions.size + 1)
-            floatingKeyboardLayoutBinding.suggestionRecyclerView.apply {
-                smoothScrollToPosition(
-                    (suggestionClickNum - 1 + 2).coerceAtLeast(0).coerceAtMost(suggestions.size - 1)
-                )
-                suggestionAdapter?.updateHighlightPosition((suggestionClickNum - 1).coerceAtLeast(0))
-            }
-            setConvertLetterInJapaneseFromButtonFloating(
-                suggestions,
-                true,
-                floatingKeyboardLayoutBinding = floatingKeyboardLayoutBinding,
-                insertString
-            )
-            Timber.d(
-                "handleJapaneseModeSpaceKeyWithBunsetsu called: No split position. Full string to tail: $insertString"
-            )
-        }
-    }
+    ) = handleJapaneseModeSpaceKeyCommon(
+        mainView = mainView,
+        floatingBinding = null,
+        suggestions = suggestions,
+        insertString = insertString,
+    )
 
     private fun handleJapaneseModeSpaceKeyFloating(
         floatingKeyboardLayoutBinding: FloatingKeyboardLayoutBinding,
         suggestions: List<Candidate>,
         insertString: String
-    ) {
-        if (cycleFocusedBunsetsuCandidate(delta = 1, floatingKeyboardLayoutBinding)) {
-            return
-        }
+    ) = handleJapaneseModeSpaceKeyCommon(
+        mainView = null,
+        floatingBinding = floatingKeyboardLayoutBinding,
+        suggestions = suggestions,
+        insertString = insertString,
+    )
 
+    private fun handleJapaneseModeSpaceKeyCommon(
+        mainView: MainLayoutBinding?,
+        floatingBinding: FloatingKeyboardLayoutBinding?,
+        suggestions: List<Candidate>,
+        insertString: String,
+    ) {
+        val cycled = if (floatingBinding != null) {
+            cycleFocusedBunsetsuCandidate(delta = 1, floatingBinding)
+        } else {
+            cycleFocusedBunsetsuCandidate(delta = 1)
+        }
+        if (cycled) return
+        advanceJapaneseCandidateSelectionCommon(mainView, floatingBinding, suggestions, insertString)
+    }
+
+    private fun advanceJapaneseCandidateSelectionCommon(
+        mainView: MainLayoutBinding?,
+        floatingBinding: FloatingKeyboardLayoutBinding?,
+        suggestions: List<Candidate>,
+        insertString: String,
+    ) {
         beginHenkan()
-        suggestionClickNum += 1
-        suggestionClickNum = suggestionClickNum.coerceAtMost(suggestions.size + 1)
-        floatingKeyboardLayoutBinding.suggestionRecyclerView.apply {
+        suggestionClickNum = (suggestionClickNum + 1).coerceAtMost(suggestions.size + 1)
+        val recyclerView = floatingBinding?.suggestionRecyclerView ?: mainView?.suggestionRecyclerView
+        recyclerView?.apply {
             smoothScrollToPosition(
                 (suggestionClickNum - 1 + 2).coerceAtLeast(0).coerceAtMost(suggestions.size - 1)
             )
             suggestionAdapter?.updateHighlightPosition((suggestionClickNum - 1).coerceAtLeast(0))
         }
-        setConvertLetterInJapaneseFromButtonFloating(
-            suggestions, true, floatingKeyboardLayoutBinding, insertString
-        )
+        if (floatingBinding != null) {
+            setConvertLetterInJapaneseFromButtonFloating(suggestions, true, floatingBinding, insertString)
+        } else if (mainView != null) {
+            setConvertLetterInJapaneseFromButton(suggestions, true, mainView, insertString)
+        }
+    }
+
+    private fun handleJapaneseModeSpaceKeyWithBunsetsu(
+        mainView: MainLayoutBinding, suggestions: List<Candidate>, insertString: String
+    ) = handleJapaneseModeSpaceKeyWithBunsetsuCommon(
+        mainView = mainView,
+        floatingBinding = null,
+        suggestions = suggestions,
+        insertString = insertString,
+    )
+
+    private fun handleJapaneseModeSpaceKeyWithBunsetsuFloating(
+        floatingKeyboardLayoutBinding: FloatingKeyboardLayoutBinding,
+        suggestions: List<Candidate>,
+        insertString: String
+    ) = handleJapaneseModeSpaceKeyWithBunsetsuCommon(
+        mainView = null,
+        floatingBinding = floatingKeyboardLayoutBinding,
+        suggestions = suggestions,
+        insertString = insertString,
+    )
+
+    private fun handleJapaneseModeSpaceKeyWithBunsetsuCommon(
+        mainView: MainLayoutBinding?,
+        floatingBinding: FloatingKeyboardLayoutBinding?,
+        suggestions: List<Candidate>,
+        insertString: String,
+    ) {
+        if (shouldUseBunsetsuCursorMoveSession()) {
+            val hostMainView = mainView ?: mainLayoutBinding ?: return
+            scope.launch {
+                val activated = if (floatingBinding != null) {
+                    activateBunsetsuConversionSession(
+                        input = insertString,
+                        mainView = hostMainView,
+                        floatingKeyboardLayoutBinding = floatingBinding,
+                    )
+                } else {
+                    activateBunsetsuConversionSession(
+                        input = insertString,
+                        mainView = hostMainView,
+                    )
+                }
+                if (!activated) {
+                    handleJapaneseModeSpaceKeyCommon(mainView, floatingBinding, suggestions, insertString)
+                }
+            }
+            return
+        }
+
+        val position = bunsetsuPositionList?.firstOrNull()
+        if (position != null && stringInTail.get().isEmpty()) {
+            val head = insertString.substring(0, position)
+            val tail = insertString.substring(position)
+            _inputString.update { head }
+            stringInTail.set(tail)
+            Timber.d(
+                "handleJapaneseModeSpaceKeyWithBunsetsu called: $bunsetsuPositionList | head: $head, tail: $tail $stringInTail"
+            )
+            beginHenkan()
+            henkanPressedWithBunsetsuDetect = true
+            if (floatingBinding == null) {
+                bunsetsuPositionList?.let {
+                    if (it.size > 1) bunsetusMultipleDetect = true
+                }
+            }
+        } else {
+            advanceJapaneseCandidateSelectionCommon(mainView, floatingBinding, suggestions, insertString)
+            Timber.d(
+                "handleJapaneseModeSpaceKeyWithBunsetsu called: No split position. Full string to tail: $insertString"
+            )
+        }
     }
 
     private fun handleNonEmptyInputEnterKey(
@@ -35010,69 +34985,35 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         isSpaceKey: Boolean,
         mainView: MainLayoutBinding,
         insertString: String
-    ) {
-        if (suggestionClickNum > suggestions.size) suggestionClickNum = 0
-        val listIterator = suggestions.listIterator((suggestionClickNum - 1).coerceAtLeast(0))
-        Timber.d("setConvertLetterInJapaneseFromButton ${listIterator.hasPrevious()} ${listIterator.hasNext()} $isSpaceKey")
-        when {
-            !listIterator.hasPrevious() && isSpaceKey -> {
-                setSuggestionComposingText(suggestions, insertString)
-                val selectedIndex = (suggestionClickNum - 1).coerceAtLeast(0)
-                mainView.suggestionRecyclerView.smoothScrollToPosition(selectedIndex)
-                suggestionAdapter?.updateHighlightPosition(selectedIndex)
-            }
-
-            !listIterator.hasPrevious() && !isSpaceKey -> {
-                setSuggestionComposingText(suggestions, insertString)
-                val selectedIndex = (suggestionClickNum - 1).coerceAtLeast(0)
-                mainView.suggestionRecyclerView.smoothScrollToPosition(selectedIndex)
-                suggestionAdapter?.updateHighlightPosition(selectedIndex)
-            }
-
-            listIterator.hasNext() && isSpaceKey -> {
-                if (suggestionClickNum > suggestions.size) suggestionClickNum = 0
-                setSuggestionComposingText(suggestions, insertString)
-            }
-
-            listIterator.hasNext() && !isSpaceKey -> {
-                if (suggestionClickNum > suggestions.size) suggestionClickNum = 0
-                setSuggestionComposingText(suggestions, insertString)
-            }
-        }
-    }
+    ) = setConvertLetterInJapaneseFromButtonCommon(
+        suggestions = suggestions,
+        recyclerView = mainView.suggestionRecyclerView,
+        insertString = insertString,
+    )
 
     private fun setConvertLetterInJapaneseFromButtonFloating(
         suggestions: List<Candidate>,
         isSpaceKey: Boolean,
         floatingKeyboardLayoutBinding: FloatingKeyboardLayoutBinding,
         insertString: String
+    ) = setConvertLetterInJapaneseFromButtonCommon(
+        suggestions = suggestions,
+        recyclerView = floatingKeyboardLayoutBinding.suggestionRecyclerView,
+        insertString = insertString,
+    )
+
+    private fun setConvertLetterInJapaneseFromButtonCommon(
+        suggestions: List<Candidate>,
+        recyclerView: RecyclerView,
+        insertString: String,
     ) {
         if (suggestionClickNum > suggestions.size) suggestionClickNum = 0
         val listIterator = suggestions.listIterator((suggestionClickNum - 1).coerceAtLeast(0))
-        when {
-            !listIterator.hasPrevious() && isSpaceKey -> {
-                setSuggestionComposingText(suggestions, insertString)
-                val selectedIndex = (suggestionClickNum - 1).coerceAtLeast(0)
-                floatingKeyboardLayoutBinding.suggestionRecyclerView.smoothScrollToPosition(selectedIndex)
-                suggestionAdapter?.updateHighlightPosition(selectedIndex)
-            }
-
-            !listIterator.hasPrevious() && !isSpaceKey -> {
-                setSuggestionComposingText(suggestions, insertString)
-                val selectedIndex = (suggestionClickNum - 1).coerceAtLeast(0)
-                floatingKeyboardLayoutBinding.suggestionRecyclerView.smoothScrollToPosition(selectedIndex)
-                suggestionAdapter?.updateHighlightPosition(selectedIndex)
-            }
-
-            listIterator.hasNext() && isSpaceKey -> {
-                if (suggestionClickNum > suggestions.size) suggestionClickNum = 0
-                setSuggestionComposingText(suggestions, insertString)
-            }
-
-            listIterator.hasNext() && !isSpaceKey -> {
-                if (suggestionClickNum > suggestions.size) suggestionClickNum = 0
-                setSuggestionComposingText(suggestions, insertString)
-            }
+        setSuggestionComposingText(suggestions, insertString)
+        if (!listIterator.hasPrevious()) {
+            val selectedIndex = (suggestionClickNum - 1).coerceAtLeast(0)
+            recyclerView.smoothScrollToPosition(selectedIndex)
+            suggestionAdapter?.updateHighlightPosition(selectedIndex)
         }
     }
 
