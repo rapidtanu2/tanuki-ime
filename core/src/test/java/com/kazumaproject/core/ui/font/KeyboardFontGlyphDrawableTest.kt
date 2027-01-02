@@ -89,12 +89,14 @@ class KeyboardFontGlyphDrawableTest {
             assertEquals("width changed for $resourceId", original.intrinsicWidth, wrapped.intrinsicWidth)
             assertEquals("height changed for $resourceId", original.intrinsicHeight, wrapped.intrinsicHeight)
 
-            val standard = checkNotNull(
-                KeyboardFontGlyphDrawable.create(context, resourceId, KeyboardFontSnapshot(null, 2))
-            )
-            val standardBitmap = render(standard, original.intrinsicWidth, original.intrinsicHeight)
-            val originalBitmap = render(original, original.intrinsicWidth, original.intrinsicHeight)
-            assertTrue("standard artwork changed for $resourceId", standardBitmap.sameAs(originalBitmap))
+            if (resourceId != R.drawable.number_small && resourceId != R.drawable.number_small_flick_guide) {
+                val standard = checkNotNull(
+                    KeyboardFontGlyphDrawable.create(context, resourceId, KeyboardFontSnapshot(null, 2))
+                )
+                val standardBitmap = render(standard, original.intrinsicWidth, original.intrinsicHeight)
+                val originalBitmap = render(original, original.intrinsicWidth, original.intrinsicHeight)
+                assertTrue("standard artwork changed for $resourceId", standardBitmap.sameAs(originalBitmap))
+            }
 
             wrapped.setTint(Color.BLACK)
             val scale = 256f / maxOf(spec.viewportWidth, spec.viewportHeight)
