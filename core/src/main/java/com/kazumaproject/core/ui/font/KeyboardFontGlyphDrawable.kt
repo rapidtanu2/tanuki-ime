@@ -103,6 +103,11 @@ class KeyboardFontGlyphDrawable private constructor(
 
     private fun drawStandard(canvas: Canvas, clipToViewport: Boolean = true) {
         val typeface = snapshot.typeface
+            ?: if (resourceId == R.drawable.number_small || resourceId == R.drawable.number_small_flick_guide) {
+                Typeface.DEFAULT
+            } else {
+                null
+            }
         if (typeface == null) {
             drawDelegate(canvas)
             return
@@ -169,7 +174,7 @@ class KeyboardFontGlyphDrawable private constructor(
                 textPaint.typeface = Typeface.create(snapshot.typeface ?: Typeface.DEFAULT, Typeface.NORMAL)
                 textPaint.textSize = textSizePx
                 val label = when (resourceId) {
-                    R.drawable.number_small -> "()[]"
+                    R.drawable.number_small -> "@&~…"
                     R.drawable.open_bracket -> "("
                     else -> "a/A"
                 }
@@ -218,7 +223,7 @@ class KeyboardFontGlyphDrawable private constructor(
             textPaint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
                 sizeSp, context.resources.displayMetrics) / imageScale
             val ink = Rect()
-            val label = "()[]"
+            val label = "@&~…"
             textPaint.getTextBounds(label, 0, label.length, ink)
             canvas.drawText(label, bounds.exactCenterX() - ink.exactCenterX(),
                 bounds.exactCenterY() - ink.exactCenterY(), textPaint)
@@ -472,14 +477,14 @@ class KeyboardFontGlyphDrawable private constructor(
             put(R.drawable.kana_small_custom, IconSpec(100f, 100f, kanaGlyphs, decorations = listOf(kanaArrow)))
 
             put(R.drawable.number_small, IconSpec(100f, 100f, listOf(
-                glyph("()", 0.36f, 0.38f, 0.52f, 0.62f),
-                glyph("[]", 0.51f, 0.38f, 0.65f, 0.62f),
+                glyph("@&", 0.25f, 0.36f, 0.50f, 0.64f),
+                glyph("~…", 0.50f, 0.36f, 0.75f, 0.64f),
             ), ink = Ink.BLACK))
             put(R.drawable.number_small_flick_guide, IconSpec(100f, 100f, listOf(
-                glyph("(", 0.44f, 0.39f, 0.56f, 0.61f),
-                glyph(")", 0.20f, 0.40f, 0.31f, 0.60f),
-                glyph("[", 0.47f, 0.19f, 0.57f, 0.32f),
-                glyph("]", 0.58f, 0.39f, 0.68f, 0.61f),
+                glyph("@", 0.42f, 0.39f, 0.58f, 0.61f),
+                glyph("&", 0.20f, 0.40f, 0.31f, 0.60f),
+                glyph("~", 0.45f, 0.19f, 0.57f, 0.32f),
+                glyph("…", 0.58f, 0.39f, 0.70f, 0.61f),
             ), ink = Ink.BLACK))
 
             put(R.drawable.custom_key_english_case_24, IconSpec(24f, 24f, listOf(
